@@ -53,7 +53,7 @@ h1{font-family:Oswald,'Arial Narrow',sans-serif;font-weight:600;font-size:34px;l
   </div>
 
   <div class="screen">
-    <video id="v" src="movienight.mp4" poster="poster.jpg" muted playsinline preload="auto" x-webkit-airplay="allow"></video>
+    <video id="v" src="movienight.mp4" poster="poster.jpg" muted playsinline preload="auto" controls x-webkit-airplay="allow"></video>
     <div class="ontv" id="ontv"><div class="dot"></div><b>Playing on your TV</b><span>Use the buttons below to change slides</span></div>
   </div>
 
@@ -98,8 +98,20 @@ h1{font-family:Oswald,'Arial Narrow',sans-serif;font-weight:600;font-size:34px;l
     var p=v.play(); if(p&&p.catch)p.catch(function(){});
     ui(); awake();
   }
+  // Make load/playback failures visible instead of silently hiding them.
+  var status=document.createElement('p');
+  status.className='note'; status.setAttribute('role','status');
+  note.parentNode.insertBefore(status,note.nextSibling);
+  function playbackStatus(){
+    status.textContent=(v.webkitCurrentPlaybackTargetIsWireless?'AirPlay video route active · ':'')+
+      (v.error?'Video error '+v.error.code: v.readyState<2?'Loading video…':v.paused?'Video paused — tap Play in the preview.':'Video playing')+
+      ' · '+(isFinite(v.duration)?Math.round(v.duration)+' seconds':'metadata pending');
+  }
+  ['loadedmetadata','canplay','playing','pause','waiting','error','webkitcurrentplaybacktargetiswirelesschanged'].forEach(function(event){v.addEventListener(event,playbackStatus);});
+  playbackStatus();
   // Keep each slide looping inside its own section of the video.
   function guard(){
+    if(v.readyState<2||v.seeking) return;
     var base=cur*SEG, t=v.currentTime;
     if(t>=base+LOOP_END){ v.currentTime=base+LOOP_START+Math.min(t-(base+LOOP_END),0.9); }
     else if(t<base-0.2||t>base+SEG){ v.currentTime=base+LOOP_START; }
