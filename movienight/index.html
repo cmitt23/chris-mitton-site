@@ -57,6 +57,7 @@ h1{font-family:Oswald,'Arial Narrow',sans-serif;font-weight:600;font-size:34px;l
     <div class="ontv" id="ontv"><div class="dot"></div><b>Playing on your TV</b><span>Use the buttons below to change slides</span></div>
   </div>
 
+  <button class="btn" id="startVideo" style="background:#F2EEE6;color:#0F1115">▶ Start video</button>
   <button class="btn airplay" id="airplay">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M5 17H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-1"/><path d="M12 15l5 6H7z" fill="currentColor"/></svg>
     <span id="airplayLabel">Play on TV with AirPlay</span>
@@ -95,9 +96,21 @@ h1{font-family:Oswald,'Arial Narrow',sans-serif;font-weight:600;font-size:34px;l
   function go(k){
     cur=(k+TITLES.length)%TITLES.length;
     try{v.currentTime=cur*SEG+0.01;}catch(e){}
-    var p=v.play(); if(p&&p.catch)p.catch(function(){});
+    startPlayback(false);
     ui(); awake();
   }
+  function startPlayback(userGesture){
+    if(userGesture){ v.muted=false; v.removeAttribute('muted'); }
+    var p=v.play();
+    if(p&&p.catch)p.catch(function(e){
+      status.textContent='Playback did not start: '+e.name+' — '+e.message;
+      document.getElementById('startVideo').textContent='▶ Tap to start video';
+    });
+  }
+  document.getElementById('startVideo').onclick=function(){
+    startPlayback(true); awake();
+  };
+  v.addEventListener('playing',function(){document.getElementById('startVideo').textContent='▶ Resume video';});
   // Make load/playback failures visible instead of silently hiding them.
   var status=document.createElement('p');
   status.className='note'; status.setAttribute('role','status');
@@ -157,7 +170,7 @@ h1{font-family:Oswald,'Arial Narrow',sans-serif;font-weight:600;font-size:34px;l
       ontv.classList.toggle('show',on);
       apLabel.textContent=on?'Playing on TV · tap to change':'Play on TV with AirPlay';
     });
-    ap.onclick=function(){ if(v.paused) go(cur); v.webkitShowPlaybackTargetPicker(); };
+    ap.onclick=function(){ startPlayback(true); awake(); v.webkitShowPlaybackTargetPicker(); };
   } else if(v.remote&&v.remote.prompt){
     apLabel.textContent='Play on TV';
     ap.onclick=function(){ if(v.paused) go(cur); v.remote.prompt().catch(function(){}); };
