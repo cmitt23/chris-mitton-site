@@ -53,7 +53,7 @@ h1{font-family:Oswald,'Arial Narrow',sans-serif;font-weight:600;font-size:34px;l
   </div>
 
   <div class="screen">
-    <video id="v" src="movienight.mp4" poster="poster.jpg" muted playsinline preload="auto" controls x-webkit-airplay="allow"></video>
+    <video id="v" poster="poster.jpg" playsinline preload="metadata" controls x-webkit-airplay="allow"></video>
     <div class="ontv" id="ontv"><div class="dot"></div><b>Playing on your TV</b><span>Use the buttons below to change slides</span></div>
   </div>
 
@@ -75,8 +75,15 @@ h1{font-family:Oswald,'Arial Narrow',sans-serif;font-weight:600;font-size:34px;l
 <script>
 (function(){
   var TITLES=["Welcome","The Martian","Shang-Chi and the Legend of the Ten Rings","The Prestige","Remember the Titans","Ford v Ferrari","The Truman Show","Rudy","Dungeons & Dragons: Honor Among Thieves","Inception"];
-  var SEG=11, LOOP_START=2, LOOP_END=10;
-  var v=document.getElementById('v'), cur=0, lock=null;
+  var v=document.getElementById('v'), cur=0, lock=null, started=false;
+  // AirPlay TVs expect HLS (H.264 + AAC). Safari gets the HLS stream: 60 s per slide
+  // (2 s intro, loop to 58 s, 2 s padding) so the TV rarely has to seek.
+  // Other browsers get the MP4: 11 s per slide (2 s intro, loop to 10 s, 1 s padding).
+  // Both files carry a silent AAC audio track, which AirPlay TVs need to start a playback session.
+  var HLS=!!v.canPlayType('application/vnd.apple.mpegurl');
+  var SEG=HLS?60:11, LOOP_START=2, LOOP_END=HLS?58:10;
+  v.src=HLS?'hls/master.m3u8':'movienight.mp4';
+  v.muted=false; v.defaultMuted=false; v.removeAttribute('muted');
   var title=document.getElementById('title'), count=document.getElementById('count'), list=document.getElementById('list');
   var ap=document.getElementById('airplay'), apLabel=document.getElementById('airplayLabel'), note=document.getElementById('note'), ontv=document.getElementById('ontv');
 
@@ -96,11 +103,11 @@ h1{font-family:Oswald,'Arial Narrow',sans-serif;font-weight:600;font-size:34px;l
   function go(k){
     cur=(k+TITLES.length)%TITLES.length;
     try{v.currentTime=cur*SEG+0.01;}catch(e){}
-    startPlayback(false);
+    if(started) startPlayback(false);
     ui(); awake();
   }
   function startPlayback(userGesture){
-    if(userGesture){ v.muted=false; v.removeAttribute('muted'); }
+    if(userGesture){ started=true; v.muted=false; v.removeAttribute('muted'); }
     var p=v.play();
     if(p&&p.catch)p.catch(function(e){
       status.textContent='Playback did not start: '+e.name+' — '+e.message;
@@ -117,14 +124,15 @@ h1{font-family:Oswald,'Arial Narrow',sans-serif;font-weight:600;font-size:34px;l
   note.parentNode.insertBefore(status,note.nextSibling);
   function playbackStatus(){
     status.textContent=(v.webkitCurrentPlaybackTargetIsWireless?'AirPlay video route active · ':'')+
-      (v.error?'Video error '+v.error.code: v.readyState<2?'Loading video…':v.paused?'Video paused — tap Play in the preview.':'Video playing')+
+      (HLS?'HLS · ':'MP4 · ')+(v.error?'Video error '+v.error.code: v.readyState<2?'Loading video…':v.paused?'Video paused — tap Play in the preview.':'Video playing')+
       ' · '+(isFinite(v.duration)?Math.round(v.duration)+' seconds':'metadata pending');
   }
   ['loadedmetadata','canplay','playing','pause','waiting','error','webkitcurrentplaybacktargetiswirelesschanged'].forEach(function(event){v.addEventListener(event,playbackStatus);});
   playbackStatus();
   // Keep each slide looping inside its own section of the video.
   function guard(){
-    if(v.readyState<2||v.seeking) return;
+    if(v.seeking) return;
+    if(!v.webkitCurrentPlaybackTargetIsWireless&&v.readyState<2) return;
     var base=cur*SEG, t=v.currentTime;
     if(t>=base+LOOP_END){ v.currentTime=base+LOOP_START+Math.min(t-(base+LOOP_END),0.9); }
     else if(t<base-0.2||t>base+SEG){ v.currentTime=base+LOOP_START; }
@@ -132,6 +140,7 @@ h1{font-family:Oswald,'Arial Narrow',sans-serif;font-weight:600;font-size:34px;l
   v.addEventListener('timeupdate',guard);
   setInterval(function(){ if(!v.paused) guard(); },120);
   v.addEventListener('ended',function(){ v.currentTime=cur*SEG+LOOP_START; v.play(); });
+  v.addEventListener('play',function(){ started=true; });
 
   document.getElementById('next').onclick=function(){go(cur+1);};
   document.getElementById('prev').onclick=function(){go(cur-1);};
@@ -168,6 +177,7 @@ h1{font-family:Oswald,'Arial Narrow',sans-serif;font-weight:600;font-size:34px;l
     v.addEventListener('webkitcurrentplaybacktargetiswirelesschanged',function(){
       var on=v.webkitCurrentPlaybackTargetIsWireless;
       ontv.classList.toggle('show',on);
+      if(on&&v.paused) startPlayback(true);
       apLabel.textContent=on?'Playing on TV · tap to change':'Play on TV with AirPlay';
     });
     ap.onclick=function(){ startPlayback(true); awake(); v.webkitShowPlaybackTargetPicker(); };
@@ -183,7 +193,7 @@ h1{font-family:Oswald,'Arial Narrow',sans-serif;font-weight:600;font-size:34px;l
   }
 
   ui();
-  v.addEventListener('loadedmetadata',function(){ go(0); },{once:true});
+  v.addEventListener('loadedmetadata',function(){ if(!started){ try{v.currentTime=0;}catch(e){} } },{once:true});
 })();
 </script>
 </body>
