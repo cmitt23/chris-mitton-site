@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07070d">
+<title>Ballpark · Join</title>
+<meta name="description" content="Join a Ballpark game from your phone.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎯</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../live/shared.css">
+<style>
+html{font-size:16px;-webkit-text-size-adjust:100%}
+body{min-height:100%;overscroll-behavior:none}
+#app{position:relative;z-index:2;max-width:30rem;margin:0 auto;min-height:100dvh;padding:calc(env(safe-area-inset-top) + 1rem) 1rem calc(env(safe-area-inset-bottom) + 1.4rem);display:flex;flex-direction:column;gap:1rem}
+.center{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:1rem;text-align:center;animation:fadeUp .45s var(--ease) both}
+.stack{display:flex;flex-direction:column;gap:1rem;animation:fadeUp .4s var(--ease) both}
+.logo-sm{font:700 2.6rem/.95 var(--disp);letter-spacing:-.05em}
+.logo-sm span{color:var(--acc2)}
+.h2{font:700 1.6rem/1.15 var(--disp);letter-spacing:-.02em}
+.muted{color:var(--muted)}
+.card{background:var(--glass);border:1px solid var(--line2);border-radius:1.2rem;padding:1rem}
+.btn{min-height:3.2rem}
+.btn.wide{width:100%;font-size:1.1rem}
+.field{width:100%;background:rgba(0,0,0,.35);border:1px solid var(--line2);border-radius:.9rem;padding:.9rem 1rem;color:#fff;font:600 1.25rem var(--disp);outline:none;text-align:center}
+.field:focus{border-color:var(--acc2)}
+.field::placeholder{color:rgba(255,255,255,.3)}
+.codein{letter-spacing:.5em;text-transform:uppercase;font-size:2rem;padding-left:1.5rem}
+
+/* top bar */
+.bar{display:flex;align-items:center;gap:.6rem}
+.bar .av{width:2.4rem;height:2.4rem;font-size:1.35rem}
+.bar-n{font:600 1.05rem var(--disp);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar-s{font:700 1.2rem var(--disp)}
+.bar-s small{font:500 .75rem 'Inter';color:var(--faint);margin-left:.2rem}
+.pill{font:600 .75rem 'Inter';letter-spacing:.12em;text-transform:uppercase;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:.3em .7em;white-space:nowrap}
+.pill.gold{color:var(--gold);border-color:rgba(255,210,94,.45)}
+
+/* join */
+.avgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:.5rem}
+.avopt{border:1px solid transparent;background:var(--glass);border-radius:1rem;padding:.45rem .2rem;display:flex;flex-direction:column;align-items:center;gap:.25rem;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.avopt .av{width:2.9rem;height:2.9rem;font-size:1.7rem}
+.avopt small{font-size:.68rem;color:var(--muted);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.avopt.on{border-color:var(--acc2);background:rgba(56,225,211,.1)}
+.avopt[disabled]{opacity:.22}
+.me-big .av{width:6rem;height:6rem;font-size:3.6rem;border-radius:30%}
+.roster{display:flex;flex-wrap:wrap;gap:.4rem;justify-content:center}
+.roster .av{width:2.3rem;height:2.3rem;font-size:1.3rem}
+
+/* question */
+.qtext{font:600 1.45rem/1.3 var(--disp);letter-spacing:-.015em}
+.guess-in{font-size:2.2rem;padding:.8rem 1rem;font-variant-numeric:tabular-nums}
+.preview{min-height:1.3rem;font-size:.95rem;color:var(--acc2);text-align:center}
+.preview.bad{color:var(--hot)}
+.locked{display:flex;flex-direction:column;align-items:center;gap:.3rem;text-align:center}
+.locked .big{font:700 2.6rem/1 var(--disp);letter-spacing:-.03em;word-break:break-all}
+.ok{color:var(--mint);font-weight:700}
+.tbar{height:.45rem;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden}
+.tbar i{display:block;height:100%;background:var(--acc2);border-radius:999px;transition:width .2s linear}
+.tbar.low i{background:var(--hot)}
+.tline{display:flex;justify-content:space-between;font-size:.85rem;color:var(--muted);margin-top:.35rem}
+
+/* bet list */
+.slots{display:flex;flex-direction:column;gap:.5rem}
+.srow{display:flex;align-items:center;gap:.7rem;width:100%;text-align:left;background:var(--glass);border:1px solid var(--line2);border-radius:1rem;padding:.65rem .8rem;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:border-color .2s, background .2s, transform .15s}
+.srow:active{transform:scale(.99)}
+.srow .v{font:700 1.35rem var(--disp);min-width:5.5rem;font-variant-numeric:tabular-nums;word-break:break-all}
+.srow.high .v{font-size:1rem;color:var(--gold)}
+.srow .who{display:flex;gap:.2rem;flex-wrap:wrap;flex:1}
+.srow .who .av{width:1.75rem;height:1.75rem;font-size:1rem}
+.srow .bets{display:flex;align-items:center;gap:.15rem;flex-wrap:wrap;justify-content:flex-end;max-width:7.5rem}
+.srow .bets .av{width:1.3rem;height:1.3rem;font-size:.72rem;border-radius:50%}
+.srow.mine{border-color:var(--gold);background:rgba(255,210,94,.1)}
+.srow.win{border-color:var(--mint);background:rgba(61,242,174,.12)}
+.srow.over{opacity:.38}
+.srow .tag{font:700 .62rem 'Inter';letter-spacing:.1em;text-transform:uppercase;color:var(--gold)}
+.srow.win .tag{color:var(--mint)}
+.legend{display:flex;justify-content:space-between;font-size:.72rem;color:var(--faint);padding:0 .3rem;letter-spacing:.08em;text-transform:uppercase}
+
+/* results */
+.ans{font:700 3.2rem/1 var(--disp);letter-spacing:-.04em;background:linear-gradient(180deg,#fff 30%,#c9c0ff);-webkit-background-clip:text;background-clip:text;color:transparent;word-break:break-all}
+.outcome{display:flex;flex-direction:column;gap:.45rem}
+.oc{display:flex;align-items:center;gap:.7rem;border-radius:1rem;padding:.75rem .9rem;background:var(--glass);border:1px solid var(--line2);font-weight:600}
+.oc.good{border-color:rgba(61,242,174,.5);background:rgba(61,242,174,.1)}
+.oc .e{font-size:1.4rem}
+.oc .g{margin-left:auto;font:700 1.2rem var(--disp);color:var(--mint)}
+.fact{font-size:.95rem;line-height:1.45;color:var(--muted)}
+
+/* leaderboard */
+.lb{display:flex;flex-direction:column;gap:.4rem}
+.lbr{display:flex;align-items:center;gap:.6rem;background:var(--glass);border:1px solid var(--line);border-radius:.9rem;padding:.5rem .7rem}
+.lbr .rk{width:1.6rem;font:700 1rem var(--disp);color:var(--muted);text-align:center}
+.lbr .av{width:2rem;height:2rem;font-size:1.15rem}
+.lbr .n{flex:1;font:600 1rem var(--disp);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lbr .s{font:700 1.2rem var(--disp)}
+.lbr .plus{font:700 .8rem var(--disp);color:var(--mint);margin-right:.3rem}
+.lbr.me{border-color:var(--acc2);background:rgba(56,225,211,.08)}
+.lbr.first .rk{color:var(--gold)}
+
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 1rem);transform:translateX(-50%);background:#fff;color:#0a0a12;font-weight:600;padding:.7rem 1.1rem;border-radius:999px;z-index:60;box-shadow:0 1rem 2rem rgba(0,0,0,.4);animation:fadeUp .3s var(--ease) both;max-width:90vw;text-align:center}
+.spin{width:2.4rem;height:2.4rem;border-radius:50%;border:3px solid var(--line2);border-top-color:var(--acc2);animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.conn{position:fixed;top:calc(env(safe-area-inset-top) + .4rem);left:50%;transform:translateX(-50%);z-index:60;font-size:.75rem;background:rgba(255,90,118,.9);padding:.25rem .7rem;border-radius:999px;display:none}
+.conn.show{display:block}
+</style>
+</head>
+<body>
+<div id="bg" aria-hidden="true"><i class="o1"></i><i class="o2"></i><i class="o3"></i></div>
+<div class="conn" id="conn">Reconnecting…</div>
+<main id="app"></main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
+<script src="../live/data.js"></script>
+<script src="../live/shared.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const app = $('#app');
+const SS = { get(k){ try{ return JSON.parse(sessionStorage.getItem(k)); }catch(e){ return null; } }, set(k,v){ try{ sessionStorage.setItem(k, JSON.stringify(v)); }catch(e){} } };
+
+let code = (new URLSearchParams(location.search).get('r') || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
+let me = SS.get('bp-me') || {pid:newId(), name:'', av:null, code:null};
+let draft = {name: me.name || '', av: me.av};
+let st = null, stAt = 0, room = null, linkOk = false, lastSeen = 0;
+let view = '', editing = false, typed = '', lost = false, flash = null;
+let pend = SS.get('bp-pend') || {};   // {round, guess, bet} — what this phone sent this round
+
+const saveMe = () => SS.set('bp-me', me);
+const savePend = () => SS.set('bp-pend', pend);
+const P = id => st && st.players.find(p => p.id === id);
+const inGame = () => !!P(me.pid);
+const avOf = p => `<span class="av" style="--c:${AV[p.av].c}">${AV[p.av].e}</span>`;
+const nm = p => (p.name||'').trim() || AV[p.av].n;
+const leftMs = () => st && st.left != null ? Math.max(0, st.left - (Date.now() - stAt)) : null;
+function toast(msg){ const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t); setTimeout(()=>t.remove(), 3200); }
+function buzz(ms=30){ try{ navigator.vibrate && navigator.vibrate(ms); }catch(e){} }
+
+/* ---------------- network ---------------- */
+function connect(){
+  if(room) room.close();
+  st = null; lost = false; render();
+  room = openRoom(code, {
+    presenceKey: me.pid, presenceMeta: {role:'player'},
+    onMsg, onStatus: s => {
+      linkOk = s === 'SUBSCRIBED'; $('#conn').classList.toggle('show', !linkOk && !!st);
+      if(linkOk){ room.send({t:'hello', pid:me.pid}); if(me.code === code && me.av != null) sendJoin(); }
+    }
+  });
+  setTimeout(()=>{ if(!st){ lost = true; render(); } }, 6000);
+}
+function sendJoin(){ room && room.send({t:'join', pid:me.pid, name:me.name, av:me.av}); }
+setInterval(()=>{ if(room && linkOk && Date.now() - lastSeen > 6000) room.send({t:'hello', pid:me.pid}); }, 3000);
+
+function onMsg(m){
+  if(!m) return;
+  if(m.t === 'notice' && m.to === me.pid){
+    if(m.code === 'full'){ toast('This game is full (12 players).'); me.code = null; saveMe(); }
+    if(m.code === 'avTaken' || m.code === 'avSwapped') toast('That avatar was taken — you got a different one. Tap it to change.');
+    if(m.code === 'kicked' || m.code === 'gone'){ me.code = null; saveMe(); toast('The host removed you from the game.'); }
+    render(true); return;
+  }
+  if(m.t === 'closed'){ st = null; lost = true; me.code = null; saveMe(); render(true); return; }
+  if(m.t !== 'state' || m.code !== code) return;
+  if(st && m.seq < st.seq && m.phase === st.phase) return;
+  const prev = st; st = m; stAt = Date.now(); lastSeen = stAt; lost = false;
+  $('#conn').classList.remove('show');
+  if(!prev || prev.round !== st.round || prev.phase !== st.phase){ editing = false; }
+  if(pend.round !== st.round){ pend = {round: st.round}; savePend(); }
+  const mine = P(me.pid); if(mine){ me.av = mine.av; me.name = mine.name; saveMe(); }
+  render();
+}
+
+/* ---------------- views ---------------- */
+function bar(){
+  const p = P(me.pid); if(!p) return '';
+  return `<div class="bar">${avOf(p)}<span class="bar-n">${esc(nm(p))}</span>
+    ${st.bonus && ['question','bet','reveal'].includes(st.phase) ? '<span class="pill gold">⭐ x2</span>' : ''}
+    ${['question','bet','reveal','scores'].includes(st.phase) ? `<span class="pill">Round ${st.round}</span>` : ''}
+    <span class="bar-s">${p.score}<small>pts</small></span></div>`;
+}
+function vCode(){
+  return `<div class="center"><div class="logo-sm">Ballpark<span>.</span></div>
+    <div class="muted">Enter the 4-letter code on the TV</div>
+    <input class="field codein" id="codeIn" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD" value="${esc(code)}">
+    <button class="btn primary wide" data-a="setCode">Join game</button></div>`;
+}
+function vWait(){
+  return lost
+    ? `<div class="center"><div class="h2">Can't find game ${esc(code)}</div><div class="muted">Check the code on the TV, and make sure the TV page is open.</div>
+        <button class="btn primary wide" data-a="retry">Try again</button><button class="btn ghost" data-a="newCode">Enter a different code</button></div>`
+    : `<div class="center"><div class="spin"></div><div class="muted">Finding game <b>${esc(code)}</b>…</div></div>`;
+}
+function vJoin(){
+  const taken = i => st.players.some(p => p.av === i && p.id !== me.pid);
+  if(draft.av == null || taken(draft.av)){ const free = AV.map((_,i)=>i).filter(i=>!taken(i)); draft.av = free.length ? free[Math.floor(Math.random()*free.length)] : 0; }
+  const full = !inGame() && st.players.length >= MAX_PLAYERS;
+  return `<div class="stack">
+    <div class="logo-sm">Ballpark<span>.</span></div>
+    <div class="h2">${inGame() ? 'Edit your player' : `Join game ${esc(code)}`}</div>
+    ${st.phase !== 'lobby' && !inGame() ? '<div class="muted">A game is already going — you can jump right in.</div>' : ''}
+    <input class="field" id="nameIn" maxlength="14" placeholder="Your name" autocomplete="off" spellcheck="false" value="${esc(draft.name)}">
+    <div class="label">Pick your avatar</div>
+    <div class="avgrid">${AV.map((a,i)=>`<button class="avopt ${draft.av===i?'on':''}" data-a="pickAv" data-v="${i}" ${taken(i)?'disabled':''}><span class="av" style="--c:${a.c}">${a.e}</span><small>${a.n}</small></button>`).join('')}</div>
+    <button class="btn primary wide" data-a="join" ${full?'disabled':''}>${full ? 'Game is full' : inGame() ? 'Save' : "I'm in →"}</button>
+    ${inGame() ? '<button class="btn ghost" data-a="cancelEdit">Cancel</button>' : ''}
+  </div>`;
+}
+function vLobby(){
+  const p = P(me.pid);
+  return `<div class="center">
+    <div class="me-big">${avOf(p)}</div>
+    <div class="h2">You're in, ${esc(nm(p))}!</div>
+    <div class="muted">Look at the TV — the game starts soon.</div>
+    <div class="roster">${st.players.map(avOf).join('')}</div>
+    <div class="muted" style="font-size:.85rem">${st.players.length} player${st.players.length>1?'s':''} · first to ${st.target} points wins</div>
+    <button class="btn ghost" data-a="edit">Change name or avatar</button>
+  </div>`;
+}
+const timerBar = () => st.left != null ? `<div><div class="tbar" id="tbar"><i style="width:100%"></i></div><div class="tline"><span id="tlabel"></span><span id="tsec"></span></div></div>` : '';
+function vQuestion(){
+  const q = st.q, c = CATS[q.c], mine = pend.guess, closed = leftMs() === 0;
+  const answered = st.answered.includes(me.pid);
+  let body;
+  if(closed && mine == null && !answered) body = `<div class="card locked"><div style="font-size:2rem">⏰</div><b>Time's up!</b><div class="muted">You can still bet on someone else's guess.</div></div>`;
+  else if(mine != null && !editing) body = `<div class="card locked"><div class="muted">Your guess</div><div class="big">${fmtNum(mine, q.yr)}</div>
+      <div>${answered ? '<span class="ok">✓ Locked in</span>' : '<span class="muted">Sending…</span>'}</div>
+      ${closed ? '' : '<button class="btn ghost" data-a="editGuess">Change guess</button>'}</div>`;
+  else body = `<input class="field guess-in" id="guessIn" inputmode="decimal" enterkeyhint="send" autocomplete="off" placeholder="${q.yr ? 'Year' : 'Your guess'}" value="${esc(typed)}">
+      <div class="preview" id="preview"></div>
+      <button class="btn primary wide" id="sendBtn" data-a="sendGuess" disabled>Lock in guess</button>`;
+  return `${bar()}<div class="stack">
+    <span class="cat" style="--c:${c.c};align-self:flex-start"><i></i>${c.e} ${c.n}</span>
+    <div class="qtext">${esc(q.text)}</div>
+    ${q.u ? `<div class="muted" style="font-size:.9rem">Answer in <b>${esc(q.u)}</b></div>` : ''}
+    ${body}
+    ${timerBar()}
+    <div class="muted" style="font-size:.82rem;text-align:center">${st.answered.length}/${st.players.length} guesses in</div>
+  </div>`;
+}
+function slotRows(done){
+  const res = st.res, a = st.answer, myBet = (st.bets && st.bets[me.pid]) || pend.bet;
+  return `<div class="legend"><span>Smallest</span><span>Biggest</span></div><div class="slots">${st.slots.map(s => {
+    const bettors = st.bets ? Object.entries(st.bets).filter(([,k]) => k === s.key).map(([pid]) => P(pid)).filter(Boolean) : [];
+    const win = done && res.winKeys.includes(s.key), over = done && st.noOver && s.key !== 'high' && s.value > a.a;
+    const tag = win ? 'Winner' : myBet === s.key ? 'Your bet' : s.pids.includes(me.pid) ? 'Your guess' : '';
+    return `<button class="srow ${s.key==='high'?'high':''} ${myBet===s.key?'mine':''} ${win?'win':''} ${over?'over':''}" ${done?'':`data-a="bet" data-v="${s.key}"`}>
+      <span class="v">${s.key==='high' ? 'All too high' : fmtNum(s.value, st.q.yr)}</span>
+      <span class="who">${s.pids.map(P).filter(Boolean).map(avOf).join('')}${tag ? `<span class="tag">${tag}</span>` : ''}</span>
+      <span class="bets">${bettors.map(avOf).join('')}</span>
+    </button>`; }).join('')}</div>`;
+}
+function vBet(){
+  const myBet = (st.bets && st.bets[me.pid]) || pend.bet;
+  return `${bar()}<div class="stack">
+    <div class="h2">Place your bet 🪙</div>
+    <div class="muted" style="font-size:.92rem">${esc(st.q.text)}</div>
+    <div class="muted" style="font-size:.85rem">Tap the guess you think is ${st.noOver ? '<b>closest without going over</b>' : '<b>closest</b>'}. A right bet = <b>+${st.pts}</b>. Little avatars on the right show who bet where.</div>
+    ${timerBar()}
+    ${slotRows(false)}
+    <div class="muted" style="font-size:.82rem;text-align:center">${myBet ? (st.bets && st.bets[me.pid] ? '✓ Bet placed — tap another to switch' : 'Sending…') : 'No bet yet'} · ${st.betted.length}/${st.players.length} bets in</div>
+  </div>`;
+}
+function vReveal(){
+  const a = st.answer, res = st.res, g = res.gains[me.pid] || 0;
+  const myGuess = st.guesses ? st.guesses[me.pid] : undefined, myBet = st.bets ? st.bets[me.pid] : undefined;
+  const gw = res.guessW.includes(me.pid), bw = res.betW.includes(me.pid);
+  return `${bar()}<div class="stack" style="text-align:center">
+    <div class="muted">${a.ab ? 'The answer is about' : 'The answer is'}</div>
+    <div class="ans">${fmtNum(a.a, a.yr)}</div>
+    ${a.u ? `<div class="muted">${esc(a.u)}</div>` : ''}
+    <div class="outcome">
+      <div class="oc ${gw?'good':''}"><span class="e">${gw ? '🎯' : '✏️'}</span><span>${myGuess == null ? 'No guess this round' : gw ? `Your guess (${fmtNum(myGuess, a.yr)}) won!` : `Your guess: ${fmtNum(myGuess, a.yr)}`}</span>${gw ? `<span class="g">+${st.pts}</span>` : ''}</div>
+      <div class="oc ${bw?'good':''}"><span class="e">${bw ? '🪙' : '🎲'}</span><span>${!myBet ? 'No bet this round' : bw ? 'Your bet hit!' : 'Your bet missed'}</span>${bw ? `<span class="g">+${st.pts}</span>` : ''}</div>
+    </div>
+    ${g ? `<div class="h2" style="color:var(--mint)">+${g} point${g>1?'s':''}! 🎉</div>` : ''}
+    <div style="text-align:left">${slotRows(true)}</div>
+    <div class="fact">💡 ${esc(a.f)}</div>
+  </div>`;
+}
+function leaderboard(){
+  const r = [...st.players].sort((a,b)=>b.score-a.score), gains = (st.res && st.phase === 'scores') ? st.res.gains : {};
+  return `<div class="lb">${r.map(p => { const rk = 1 + r.filter(x => x.score > p.score).length;
+    return `<div class="lbr ${p.id===me.pid?'me':''} ${rk===1&&p.score>0?'first':''}"><span class="rk">${rk===1&&p.score>0?'👑':rk}</span>${avOf(p)}<span class="n">${esc(nm(p))}${p.id===me.pid?' (you)':''}</span>${gains[p.id]?`<span class="plus">+${gains[p.id]}</span>`:''}<span class="s">${p.score}</span></div>`; }).join('')}</div>`;
+}
+function vScores(){
+  const r = [...st.players].sort((a,b)=>b.score-a.score), myRank = 1 + r.filter(x => x.score > (P(me.pid)||{score:0}).score).length;
+  return `${bar()}<div class="stack"><div class="h2">Leaderboard</div>
+    <div class="muted">You're <b>#${myRank}</b> · first to <b>${st.target}</b> wins</div>${leaderboard()}
+    <div class="muted" style="font-size:.85rem;text-align:center">Next question coming up on the TV…</div></div>`;
+}
+function vEnd(){
+  const c = P(st.champ), r = [...st.players].sort((a,b)=>b.score-a.score), myRank = 1 + r.filter(x => x.score > (P(me.pid)||{score:0}).score).length;
+  return `<div class="stack" style="text-align:center">
+    <div class="me-big" style="display:flex;justify-content:center">${c ? avOf(c) : ''}</div>
+    <div class="h2">${c ? (c.id === me.pid ? '🏆 You win!' : `🏆 ${esc(nm(c))} wins!`) : 'Game over'}</div>
+    <div class="muted">You finished <b>#${myRank}</b></div>
+    <div style="text-align:left">${leaderboard()}</div>
+    <div class="muted" style="font-size:.85rem">Stay here — if the host starts another game you're already in.</div></div>`;
+}
+
+/* ---------------- render ---------------- */
+function render(force){
+  let v, key;
+  if(!code){ v = vCode(); key = 'code'; }
+  else if(!st){ v = vWait(); key = 'wait' + lost; }
+  else if(!inGame() || flash === 'edit'){ v = vJoin(); key = 'join'; }
+  else { v = {lobby:vLobby, question:vQuestion, bet:vBet, reveal:vReveal, scores:vScores, end:vEnd}[st.phase](); key = st.phase + st.round + (st.phase === 'question' ? `${editing}${pend.guess}${st.answered.includes(me.pid)}${leftMs()===0}` : ''); }
+  // Never wipe a half-typed guess or name just because a heartbeat arrived.
+  if(!force && key === view && (key === 'join' || $('#guessIn'))) return;
+  view = key; app.innerHTML = v; tick();
+  const gi = $('#guessIn'); if(gi){ gi.focus(); onType(); }
+}
+function onType(){
+  const gi = $('#guessIn'); if(!gi) return; typed = gi.value;
+  const v = parseGuess(gi.value), pv = $('#preview'), b = $('#sendBtn');
+  pv.className = 'preview' + (gi.value && v == null ? ' bad' : '');
+  pv.textContent = !gi.value ? (st.q.yr ? 'Type a year' : 'Tip: you can type 2.5m or 300k') : v == null ? 'Numbers only' : '= ' + fmtNum(v, st.q.yr);
+  b.disabled = v == null || leftMs() === 0;
+}
+function tick(){
+  const tb = $('#tbar'); if(!tb || !st) return;
+  const l = leftMs();
+  const frac = l == null || !st.total ? 1 : Math.min(1, l / st.total);
+  tb.querySelector('i').style.width = (frac * 100) + '%'; tb.classList.toggle('low', l != null && l < 6000);
+  $('#tlabel').textContent = l === 0 ? (st.phase === 'question' ? 'Guesses locked' : 'Bets locked') : st.phase === 'question' ? 'Time to guess' : 'Time to bet';
+  $('#tsec').textContent = l == null ? '' : Math.ceil(l / 1000) + 's';
+  if(l === 0 && st.phase === 'question' && $('#guessIn')) render(true);
+  const b = $('#sendBtn'); if(b && l === 0) b.disabled = true;
+}
+setInterval(tick, 200);
+
+/* ---------------- actions ---------------- */
+const A = {
+  setCode(){ const v = ($('#codeIn').value || '').toUpperCase().replace(/[^A-Z]/g,''); if(v.length !== 4) return toast('Codes are 4 letters'); code = v; history.replaceState(null, '', '?r=' + code); connect(); },
+  retry(){ connect(); },
+  newCode(){ code = ''; if(room) room.close(); room = null; history.replaceState(null, '', location.pathname); render(true); },
+  pickAv(v){ draft.name = ($('#nameIn')||{}).value ?? draft.name; draft.av = Number(v); buzz(15); render(true); },
+  join(){
+    draft.name = ($('#nameIn').value || '').trim().slice(0, 14);
+    if(!draft.name) return toast('Type your name first');
+    me.name = draft.name; me.av = draft.av; me.code = code; saveMe(); flash = null; sendJoin(); buzz();
+    // optimistic: show lobby until the TV confirms
+    if(!inGame()) st.players = [...st.players, {id:me.pid, name:me.name, av:me.av, score:0}];
+    else Object.assign(P(me.pid), {name:me.name, av:me.av});
+    render(true);
+  },
+  edit(){ const p = P(me.pid); draft = {name:p.name, av:p.av}; flash = 'edit'; render(true); },
+  cancelEdit(){ flash = null; render(true); },
+  sendGuess(){
+    const v = parseGuess($('#guessIn').value); if(v == null || leftMs() === 0) return;
+    pend.guess = v; savePend(); editing = false; typed = '';
+    room.send({t:'guess', pid:me.pid, round:st.round, value:v}); buzz(); render(true);
+  },
+  editGuess(){ editing = true; typed = String(pend.guess ?? ''); render(true); },
+  bet(key){
+    if(leftMs() === 0) return toast('Bets are locked');
+    pend.bet = key; savePend(); room.send({t:'bet', pid:me.pid, round:st.round, key}); buzz(); render(true);
+  }
+};
+app.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if(!b || b.disabled) return; const fn = A[b.dataset.a]; if(fn) fn(b.dataset.v, b); });
+app.addEventListener('input', e => { if(e.target.id === 'guessIn') onType(); if(e.target.id === 'nameIn') draft.name = e.target.value; });
+app.addEventListener('keydown', e => {
+  if(e.key !== 'Enter') return;
+  if(e.target.id === 'guessIn'){ e.preventDefault(); if(!$('#sendBtn').disabled) A.sendGuess(); }
+  if(e.target.id === 'codeIn'){ e.preventDefault(); A.setCode(); }
+  if(e.target.id === 'nameIn'){ e.preventDefault(); A.join(); }
+});
+
+if(code) connect(); else render(true);
+</script>
+</body>
+</html>
