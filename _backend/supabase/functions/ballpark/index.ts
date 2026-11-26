@@ -77,12 +77,13 @@ const shape = (r: any) => ({ id: r.id, c: r.genre, q: r.q, a: Number(r.a), u: r.
 const sample = <T,>(arr: T[], n: number) => [...arr].sort(() => Math.random() - 0.5).slice(0, n);
 
 const UNITS: Record<string, number> = { zero: 0, one: 1, a: 1, an: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90, threescore: 60, fourscore: 80 };
-const MULT: Record<string, number> = { thousand: 1e3, million: 1e6, billion: 1e9, trillion: 1e12, quintillion: 1e18 };
+const MULT: Record<string, number> = { thousand: 1e3, million: 1e6, billion: 1e9, trillion: 1e12, quadrillion: 1e15, quintillion: 1e18 };
 /** Every number written in a text: "1.3 million", "13,171", "three", "two thousand and five hundred", KJV "an hundred and seven and twenty". */
 function numbersIn(text: string): number[] {
   const out: number[] = [];
   const t = text.replace(/\u00a0/g, " ");
-  const re = /(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d+))?(?:\s*(thousand|million|billion|trillion|quintillion))?/gi;
+  for (const m of t.matchAll(/\b\d{1,3}(?:[ \u202f\u2009]\d{3})+\b/g)) out.push(parseFloat(m[0].replace(/[ \u202f\u2009]/g, ""))); // spaced thousands, e.g. "267 570"
+  const re = /(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d+))?(?:\s*(thousand|million|billion|trillion|quadrillion|quintillion))?/gi;
   for (const m of t.matchAll(re)) {
     const v = parseFloat(m[1].replace(/,/g, "") + (m[2] ? "." + m[2] : ""));
     out.push(v);
@@ -107,7 +108,7 @@ function numbersIn(text: string): number[] {
 const sameNumber = (x: number, a: number) => x === a || (a !== 0 && Math.abs(x - a) / Math.abs(a) < 0.002);
 const mentions = (text: string, a: number) => numbersIn(text).some(x => sameNumber(x, a));
 
-const BANNED = /\b(kill(s|ed|ing)?|murder|death|deaths|died|dies|dead(ly)?|war|wars|battle|weapon|gun|guns|bomb|bullet|army|military|soldier|beer|wine|whisk(e)?y|vodka|alcohol|drunk|cigarette|tobacco|vape|vaping|drug|drugs|cocaine|marijuana|sex|sexy|kiss|dating|casino|gambl\w*|lottery|blood|bloody|disaster|earthquake|tsunami|hurricane|tornado|terror\w*|suicide|cancer|disease|virus|crash|crime|criminal|prison|jail|poison\w*|injur\w*|attack)\b/i;
+const BANNED = /\b(kill(s|ed|ing)?|murder|death|deaths|died|dies|dead(ly)?|(?<!star )wars?|battle|weapon|gun|guns|bomb|bullet|army|military|soldier|beer|wine|whisk(e)?y|vodka|alcohol|drunk|cigarette|tobacco|vape|vaping|drug|drugs|cocaine|marijuana|sex|sexy|kiss|dating|casino|gambl\w*|lottery|blood|bloody|disaster|earthquake|tsunami|hurricane|tornado|terror\w*|suicide|cancer|disease|virus|crash|crime|criminal|prison|jail|poison\w*|injur\w*|attack)\b/i;
 
 /** Best-effort: fetch the cited page and see whether the answer number appears on it. */
 async function pageMentions(url: string, a: number): Promise<"yes" | "no" | "unknown"> {
