@@ -294,7 +294,10 @@ Deno.serve(async (req) => {
     "Vary": "Origin",
   };
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
-  if (!okOrigin) return json({ error: "Not allowed from this site." }, 403, cors);
+  // Bulk library fills from Chris's Mac carry a private admin key and skip the origin check and daily caps.
+  const adminKey = Deno.env.get("BP_ADMIN_TOKEN") || "";
+  const admin = adminKey.length >= 32 && req.headers.get("x-bp-admin") === adminKey;
+  if (!okOrigin && !admin) return json({ error: "Not allowed from this site." }, 403, cors);
 
   let body: any = {};
   try { body = await req.json(); } catch { return json({ error: "Bad JSON" }, 400, cors); }
@@ -330,7 +333,7 @@ Deno.serve(async (req) => {
       case "generate": {
         const n = Math.max(1, Math.min(Number(body.count) || 4, 5));
         if (!genres.length) return json({ error: "Pick at least one genre." }, 400, cors);
-        const limit = await reserve(hostId, n);
+        const limit = admin ? null : await reserve(hostId, n);
         if (limit) return json({ error: limit, limited: true }, 429, cors);
         return json(await generate(hostId, genres, n), 200, cors);
       }

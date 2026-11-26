@@ -282,6 +282,8 @@ function markSeen(i){ try{ let s = loadSeen(); if(!s.includes(i)) s.push(i); if(
 let S = load() || fresh();
 S.settings = Object.assign(fresh().settings, S.settings);
 S.settings.genres = S.settings.genres.filter(k => GENRE_KEYS.includes(k));
+// Never trust a saved queue between sessions: the library decides what's eligible (holds, 2,500 rule).
+if(!['question','bet','reveal','scores'].includes(S.phase)) S.queue = [];
 
 const byId = id => S.players.find(p => p.id === id);
 const nm = p => p ? ((p.name||'').trim() || AV[p.av].n) : '';
@@ -433,7 +435,9 @@ function takeNext(){
   topUpSoon(); return q;
 }
 /** Offline backup: the built-in questions, if the question server can't be reached. */
+const BUILTIN_HOLD_UNTIL = Date.parse('2026-12-10T00:00:00-07:00'); // the original 70 are resting for 14 days
 function localFallback(){
+  if(Date.now() < BUILTIN_HOLD_UNTIL) return null;
   const map = {when:'history'}, seen = new Set(loadSeen());
   const pool = QS.map((x, i) => ({x, i})).filter(({x}) => S.settings.genres.includes(map[x.c] || x.c) && !S.usedTexts.includes(x.q));
   if(!pool.length) return null;
