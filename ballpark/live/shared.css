@@ -28,6 +28,9 @@ b{font-weight:700}
 @keyframes float{50%{transform:translateY(-.3rem)}}
 @keyframes glow{50%{box-shadow:0 0 1.4rem rgba(255,210,94,.35)}}
 @keyframes pulse{50%{transform:scale(1.06)}}
+@keyframes fade{from{opacity:0}}
+@keyframes spray{0%{opacity:1;transform:translate(-50%,-50%) rotate(var(--a)) translateY(0)}100%{opacity:0;transform:translate(-50%,-50%) rotate(var(--a)) translateY(calc(-1 * var(--d)))}}
+@keyframes dance{0%{transform:rotate(-12deg) translateY(0)}50%{transform:rotate(0) translateY(-.35rem) scale(1.08)}100%{transform:rotate(12deg) translateY(0)}}
 
 .h1{font:700 2.5rem/1.08 var(--disp);letter-spacing:-.025em;text-align:center}
 .sub{color:var(--muted);font-size:1.02rem;text-align:center;line-height:1.45}

@@ -216,6 +216,32 @@ body.idle, body.idle *{cursor:none!important}
 #panel[hidden]{display:none}
 .pbox{background:#10111b;border:1px solid var(--line2);border-radius:1.4rem;padding:1.4rem 1.6rem;display:flex;flex-direction:column;gap:.9rem;min-width:28rem;animation:fadeUp .35s var(--ease) both}
 .pbox h2{font:700 1.5rem var(--disp)}
+#autoPill{position:fixed;left:max(1rem,3vw);bottom:max(1rem,3vh);z-index:30;font:600 .85rem 'Inter';color:var(--muted);background:rgba(10,10,20,.6);border:1px solid var(--line2);border-radius:999px;padding:.45em 1em;backdrop-filter:blur(8px)}
+#autoPill.paused{color:var(--gold);border-color:rgba(255,210,94,.5)}
+#autoPill[hidden]{display:none}
+.cele{position:fixed;inset:0;z-index:45;pointer-events:none;display:flex;align-items:flex-end;justify-content:center;gap:2.2rem;padding-bottom:14vh;background:radial-gradient(ellipse 60% 40% at 50% 85%,rgba(0,0,0,.55),transparent 70%);animation:fade .3s both;transition:opacity .7s, transform .7s var(--ease)}
+.cele.out{opacity:0;transform:translateY(40px)}
+.cele-p{display:flex;flex-direction:column;align-items:center;gap:.35rem;animation:celeIn .7s var(--spring) both;animation-delay:calc(var(--i)*.12s)}
+@keyframes celeIn{from{opacity:0;transform:translateY(120px) scale(.4)}}
+.cele-av{position:relative;width:7rem;height:7rem;font-size:4.4rem;animation:hopBig .55s ease-in-out infinite alternate;animation-delay:calc(.7s + var(--i)*.1s)}
+@keyframes hopBig{from{transform:translateY(0) rotate(-6deg)}to{transform:translateY(-1.4rem) rotate(6deg)}}
+.cele-av i{position:absolute;left:50%;top:40%;font-size:1.6rem;font-style:normal;opacity:0;animation:spray 1.3s var(--ease) forwards;animation-delay:calc(.5s + var(--i)*.12s + var(--k)*.03s)}
+@keyframes spray{0%{opacity:1;transform:translate(-50%,-50%) rotate(var(--a)) translateY(0)}100%{opacity:0;transform:translate(-50%,-50%) rotate(var(--a)) translateY(calc(-1 * var(--d)))}}
+.cele-n{font:700 1.5rem var(--disp);text-shadow:0 .2rem 1rem rgba(0,0,0,.8)}
+.cele-t{font:700 .95rem 'Inter';color:#04261a;background:var(--mint);padding:.25em .8em;border-radius:999px}
+.cele.many{gap:1.2rem}.cele.many .cele-av{width:4.8rem;height:4.8rem;font-size:3rem}.cele.many .cele-n{font-size:1.1rem}.cele.many .cele-t{font-size:.75rem}
+.awards{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,19rem));gap:.9rem;justify-content:center;width:100%}
+.award{display:flex;align-items:center;gap:.9rem;background:var(--glass);border:1px solid var(--line2);border-radius:1.2rem;padding:.9rem 1rem;animation:flipIn .7s var(--spring) both;animation-delay:calc(.3s + var(--i)*.16s);text-align:left}
+@keyframes flipIn{from{opacity:0;transform:perspective(600px) rotateX(70deg) translateY(20px)}}
+.aw-av{flex:none;width:4.2rem;height:4.2rem;font-size:2.5rem}
+.dance{display:inline-block;animation:dance .7s ease-in-out infinite alternate;animation-delay:calc(var(--i)*.09s)}
+@keyframes dance{0%{transform:rotate(-12deg) translateY(0)}50%{transform:rotate(0) translateY(-.35rem) scale(1.08)}100%{transform:rotate(12deg) translateY(0)}}
+.aw-name{font:700 1.15rem var(--disp)}
+.aw-name small{font:500 .75rem 'Inter';color:var(--faint);margin-left:.3rem}
+.aw-title{font:700 1.05rem var(--disp);color:var(--gold);margin-top:.1rem}
+.aw-d{font-size:.82rem;color:var(--muted)}
+.awards-screen{gap:1rem}
+.aw-crowd .award{padding:.6rem .8rem;gap:.7rem}.aw-crowd .aw-av{width:3.4rem;height:3.4rem;font-size:2rem}.aw-crowd .end-title{font-size:2.6rem}
 #hostbar{position:fixed;right:max(1rem,3vw);bottom:max(1rem,3vh);z-index:30;display:flex;gap:.4rem;opacity:.3;transition:opacity .25s}
 #hostbar:hover{opacity:1}
 #hostbar button{width:2.5rem;height:2.5rem;border-radius:50%;border:1px solid var(--line2);background:rgba(10,10,20,.6);cursor:pointer;font-size:1.05rem;display:grid;place-items:center}
@@ -227,7 +253,9 @@ body.idle, body.idle *{cursor:none!important}
 <main id="app"></main>
 <canvas id="fx" aria-hidden="true"></canvas>
 <div id="panel" hidden></div>
+<div id="autoPill" hidden></div>
 <div id="hostbar">
+  <button id="hb-pause" data-h="pause" title="Pause / resume (P)" hidden>⏸️</button>
   <button id="hb-skip" data-h="skip" title="Skip this question" hidden>⏭️</button>
   <button id="hb-set" data-h="settings" title="Timers & points" hidden>⚙️</button>
   <button id="hb-mute" data-h="mute" title="Sound on/off">🔊</button>
@@ -246,7 +274,7 @@ body.idle, body.idle *{cursor:none!important}
 const KEY = 'ballpark-live-host-v1', SEEN_KEY = 'ballpark-live-seen';
 const $ = s => document.querySelector(s);
 const app = $('#app');
-function fresh(){ return {code:null, hostId:newId(), phase:'title', settings:{target:22, targetTouched:false, timer:45, betTimer:30, bonus:true, noOver:true, ai:true, genres:GENRE_KEYS.slice()}, players:[], queue:[], usedIds:[], usedTexts:[], recentGenres:[], pos:0, round:null, prev:{}, gain:{}, muted:false, seq:0}; }
+function fresh(){ return {code:null, hostId:newId(), phase:'title', settings:{target:22, targetTouched:false, timer:45, betTimer:30, bonus:true, noOver:true, ai:true, auto:true, genres:GENRE_KEYS.slice()}, players:[], queue:[], usedIds:[], usedTexts:[], recentGenres:[], pos:0, round:null, prev:{}, gain:{}, muted:false, seq:0}; }
 function load(){ try{ const s = JSON.parse(localStorage.getItem(KEY)); return s && s.settings ? Object.assign(fresh(), s) : null; }catch(e){ return null; } }
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
 function loadSeen(){ try{ return JSON.parse(localStorage.getItem(SEEN_KEY)) || []; }catch(e){ return []; } }
@@ -309,7 +337,8 @@ function pub(){
     bets: r && (ph === 'bet' || after) ? r.bets : null,
     answer: after ? {a:q.a, ab:!!q.ab, yr:!!q.yr, u:q.u, f:q.f, src:q.src || ''} : null,
     res: r && after ? r.res : null,
-    champ: ph === 'end' ? (checkWin() || ranked()[0] || {}).id : null
+    champ: ph === 'end' ? (checkWin() || ranked()[0] || {}).id : null,
+    endStage: ph === 'end' ? S.endStage : null, awards: ph === 'end' && S.endStage === 'awards' ? S.awards : null, paused: !!S.paused
   };
 }
 
@@ -325,6 +354,7 @@ function onMsg(m){
   if(m.t === 'guess' && S.phase === 'question' && open && m.round === S.pos + 1){
     const v = Number(m.value); if(!isFinite(v) || v < 0) return;
     const first = !(pid in r.guesses);
+    if(!r.first) r.first = pid;
     r.guesses[pid] = v; save(); if(first) SFX.pop(); refreshLive(); pushState(); checkAllIn();
   }
   if(m.t === 'bet' && S.phase === 'bet' && open && m.round === S.pos + 1 && r.slots.some(s => s.key === m.key)){
@@ -426,12 +456,12 @@ let advT = null;
 function checkAllIn(){
   const r = S.round; if(!r) return;
   const active = S.players.filter(p => online.has(p.id));
-  if(!active.length) return;
+  if(!active.length || S.paused) return;
   clearTimeout(advT);
   if(S.phase === 'question' && active.every(p => p.id in r.guesses)) advT = setTimeout(()=>{ if(S.phase === 'question') toBet(); }, 1400);
   if(S.phase === 'bet' && active.every(p => p.id in r.bets)) advT = setTimeout(()=>{ if(S.phase === 'bet') toReveal(); }, 1400);
 }
-function go(phase){ clearTimeout(advT); S.phase = phase; save(); render(); pushState(); }
+function go(phase){ clearTimeout(advT); cancelAuto(); if(phase === 'end'){ S.awards = computeAwards(); S.endStage = 'podium'; } S.phase = phase; save(); render(); pushState(); }
 function hostRoom(){
   S.code = newCode(); S.phase = 'lobby'; S.players = []; S.round = null; autoTarget(); save();
   connect(); render();
@@ -442,7 +472,7 @@ function hostRoom(){
 function startGame(){
   if(S.players.length < 2) return;
   S.players.forEach(p => p.score = 0);
-  S.pos = 0; S.prev = {}; S.gain = {}; S.usedIds = []; S.usedTexts = []; S.recentGenres = []; ac(); startRound();
+  S.pos = 0; S.prev = {}; S.gain = {}; S.usedIds = []; S.usedTexts = []; S.recentGenres = []; S.stats = {}; S.awards = null; S.paused = false; ac(); startRound();
 }
 function startRound(){
   const q = takeNext();
@@ -466,6 +496,7 @@ function toReveal(){
   S.prev = {}; S.players.forEach(p => S.prev[p.id] = p.score);
   S.gain = {...r.res.gains};
   Object.entries(r.res.gains).forEach(([pid, g]) => { const p = byId(pid); if(p) p.score += g; });
+  trackStats(r, q);
   if(isUuid(q.id)) bpApi({action:'played', hostId:S.hostId, questionId:q.id, guesses:Object.values(r.guesses)});
   go('reveal');
 }
@@ -481,8 +512,96 @@ function primary(){
   else if(S.phase === 'bet') toReveal();
   else if(S.phase === 'reveal'){ if(!revealDone) finishReveal(); else go('scores'); }
   else if(S.phase === 'scores') next();
-  else if(S.phase === 'end') startGame();
+  else if(S.phase === 'end'){ if(S.endStage === 'podium') showAwards(); else startGame(); }
 }
+
+/* hands-free flow */
+let autoT = null, autoAt = null, autoFn = null, autoLeft = null;
+function autoAfter(ms, fn){
+  clearTimeout(autoT); autoAt = null; autoFn = fn; autoLeft = ms;
+  if(S.settings.auto && !S.paused){ autoAt = Date.now() + ms; autoT = setTimeout(()=>{ autoAt = null; autoFn = null; fn(); }, ms); }
+  paintAuto();
+}
+function cancelAuto(){ clearTimeout(autoT); autoAt = null; autoFn = null; autoLeft = null; paintAuto(); }
+function paintAuto(){
+  const el = $('#autoPill'); if(!el) return;
+  if(S.paused && S.phase !== 'title' && S.phase !== 'lobby'){ el.hidden = false; el.className = 'paused'; el.textContent = '⏸ Paused — press P or ▶️ to resume'; return; }
+  if(!autoAt){ el.hidden = true; return; }
+  const label = S.phase === 'reveal' ? 'Scoreboard' : S.phase === 'scores' ? (checkWin() ? 'Final results' : 'Next question') : S.phase === 'end' ? 'The awards' : 'Next';
+  el.hidden = false; el.className = ''; el.textContent = `${label} in ${Math.max(1, Math.ceil((autoAt - Date.now()) / 1000))}s · Space to skip`;
+}
+setInterval(paintAuto, 250);
+function togglePause(){
+  if(['title','lobby'].includes(S.phase)) return;
+  S.paused = !S.paused; const r = S.round;
+  if(S.paused){
+    if(r && r.ends && ['question','bet'].includes(S.phase)){ r.pausedLeft = Math.max(2000, r.ends - Date.now()); r.ends = null; }
+    if(autoAt){ autoLeft = autoAt - Date.now(); clearTimeout(autoT); autoAt = null; }
+    clearTimeout(advT);
+  } else {
+    if(r && r.pausedLeft){ r.ends = Date.now() + r.pausedLeft; r.pausedLeft = null; }
+    if(autoFn) autoAfter(Math.max(2000, autoLeft || 3000), autoFn);
+    checkAllIn();
+  }
+  $('#hb-pause').textContent = S.paused ? '▶️' : '⏸️';
+  save(); paintAuto(); pushState();
+}
+
+/* stats for the end-of-game awards */
+function trackStats(r, q){
+  const st = S.stats || (S.stats = {});
+  const counts = {}; Object.values(r.bets).forEach(k => counts[k] = (counts[k] || 0) + 1);
+  const top = Object.entries(counts).sort((a, b) => b[1] - a[1])[0];
+  const gv = Object.values(r.guesses), gmin = Math.min(...gv), gmax = Math.max(...gv), spread = gv.length > 1 && gmin !== gmax;
+  S.players.forEach(p => {
+    const s = st[p.id] || (st[p.id] = {gw:0, bw:0, exact:0, over:0, under:0, n:0, err:0, rn:0, wild:0, minOver:null, own:0, crowd:0, low:0, high:0, backed:0, first:0});
+    ['low','high','backed','first'].forEach(k => s[k] = s[k] || 0);
+    const g = r.guesses[p.id];
+    if(g != null){
+      s.n++; if(g === q.a) s.exact++;
+      if(spread && g === gmin) s.low++; if(spread && g === gmax) s.high++;
+      s.backed += Object.entries(r.bets).filter(([bp, k]) => bp !== p.id && k === 'v' + g).length;
+      if(g > q.a) s.over++; else s.under++;
+      if(!q.yr && g > 0 && q.a > 0){
+        s.err += Math.abs(Math.log10(g / q.a)); s.rn++;
+        if(g > q.a){ s.wild = Math.max(s.wild, g / q.a); const ov = (g - q.a) / q.a; if(s.minOver == null || ov < s.minOver) s.minOver = ov; }
+      }
+    }
+    const b = r.bets[p.id];
+    if(b){ const slot = (r.slots || []).find(x => x.key === b); if(slot && slot.pids.includes(p.id)) s.own++; if(top && b === top[0] && top[1] > 1) s.crowd++; }
+    if(r.first === p.id) s.first++;
+    if(r.res.guessW.includes(p.id)) s.gw++;
+    if(r.res.betW.includes(p.id)) s.bw++;
+  });
+}
+const pctTxt = x => x < 0.01 ? 'less than 1%' : Math.round(x * 100) + '%';
+const AWARDS = [
+  {e:'🎯', n:'Sharpshooter', v:s => s.gw, d:s => `${s.gw} winning guess${s.gw > 1 ? 'es' : ''}`},
+  {e:'🪙', n:'Smart Money', v:s => s.bw, d:s => `${s.bw} bet${s.bw > 1 ? 's' : ''} cashed in`},
+  {e:'💯', n:'Bullseye', v:s => s.exact, d:s => s.exact > 1 ? `Nailed ${s.exact} answers exactly` : 'Guessed an answer exactly!'},
+  {e:'🧠', n:'Big Brain', v:s => s.rn >= 3 ? 1 / (s.err / s.rn + .01) : 0, d:() => 'Closest guesses on average'},
+  {e:'😅', n:'Heartbreaker', v:s => s.minOver != null && s.minOver < .2 ? 1 / (s.minOver + 1e-6) : 0, d:s => `Went over by just ${pctTxt(s.minOver)}`},
+  {e:'🚀', n:'Shoot for the Moon', v:s => s.wild >= 2 ? s.wild : 0, d:s => `Once guessed ${s.wild >= 10 ? Math.round(s.wild).toLocaleString('en-US') : s.wild.toFixed(1)}× too high`},
+  {e:'🧲', n:'Fan Favorite', v:s => s.backed, d:s => `Others bet on their guesses ${s.backed}×`},
+  {e:'⚡', n:'Quick Draw', v:s => s.first, d:s => `First guess in ${s.first} time${s.first > 1 ? 's' : ''}`},
+  {e:'🤏', n:'Lowballer', v:s => s.low, d:s => `Lowest guess on the board ${s.low}×`},
+  {e:'📈', n:'Highballer', v:s => s.high, d:s => `Highest guess on the board ${s.high}×`},
+  {e:'🐺', n:'Lone Wolf', v:s => s.own, d:s => `Bet on their own guess ${s.own}×`},
+  {e:'🐑', n:'Follow the Herd', v:s => s.crowd, d:s => `Bet with the crowd ${s.crowd}×`},
+  {e:'🎲', n:'Daredevil', v:s => s.over, d:s => `Went over ${s.over} time${s.over > 1 ? 's' : ''}`},
+  {e:'🐢', n:'Slow and Steady', v:s => s.under, d:s => `Stayed under ${s.under} time${s.under > 1 ? 's' : ''}`},
+];
+function computeAwards(){
+  const out = {}, free = new Set(S.players.map(p => p.id)), st = S.stats || {};
+  for(const a of AWARDS){
+    let best = null, bv = 0;
+    for(const id of free){ const s = st[id]; if(!s) continue; const v = a.v(s); if(v > bv){ bv = v; best = id; } }
+    if(best){ out[best] = {e:a.e, n:a.n, d:a.d(st[best])}; free.delete(best); }
+  }
+  for(const id of free) out[id] = {e:'🎉', n:'Good Sport', d:'Brought the fun'};
+  return out;
+}
+function showAwards(){ cancelAuto(); S.endStage = 'awards'; save(); render(); pushState(); }
 
 /* timers */
 let lastSec = null;
@@ -536,7 +655,7 @@ function vLobby(){
           <div class="gchips">${GENRE_KEYS.map(k => `<button class="gchip ${S.settings.genres.includes(k)?'on':''}" style="--c:${CATS[k].c}" data-a="genre" data-v="${k}">${CATS[k].e} ${CATS[k].n}</button>`).join('')}</div>
           <div class="libline" id="libline"></div>
         </div>
-        <div class="sumline">🏁 First to <b>${S.settings.target}</b> · ⏱️ ${S.settings.timer ? S.settings.timer + 's' : 'no'} guess / ${S.settings.betTimer ? S.settings.betTimer + 's' : 'no'} bet timer · ${S.settings.noOver ? '🎯 no going over' : '🎯 closest wins'}${S.settings.bonus ? ' · ⭐ double every 5th' : ''}${S.settings.ai ? ' · ✨ AI on' : ' · ✨ AI off'} <span class="muted">(≈ ${e.mins} min)</span> <button class="linkbtn" data-a="openSettings">Change settings</button></div>
+        <div class="sumline">🏁 First to <b>${S.settings.target}</b> · ⏱️ ${S.settings.timer ? S.settings.timer + 's' : 'no'} guess / ${S.settings.betTimer ? S.settings.betTimer + 's' : 'no'} bet timer · ${S.settings.noOver ? '🎯 no going over' : '🎯 closest wins'}${S.settings.bonus ? ' · ⭐ double every 5th' : ''}${S.settings.ai ? ' · ✨ AI on' : ' · ✨ AI off'}${S.settings.auto ? ' · ⏩ hands-free' : ''} <span class="muted">(≈ ${e.mins} min)</span> <button class="linkbtn" data-a="openSettings">Change settings</button></div>
         <div class="btn-row">
           <button class="btn ghost" data-a="endRoom">Close room</button>
           <button class="btn big primary" id="startBtn" data-a="start" data-primary>Start game →</button>
@@ -668,6 +787,7 @@ function vScores(){
   </section>`;
 }
 function vEnd(){
+  if(S.endStage === 'awards') return vAwards();
   const r = ranked(), top = r[0] ? r[0].score : 0, tied = r.filter(p => p.score === top);
   const block = (p, place) => p ? `<div class="pod p${place}">
       <div class="pod-av av" style="--c:${AV[p.av].c}">${place===1?'<span class="pod-crown">👑</span>':''}${AV[p.av].e}</div>
@@ -678,8 +798,38 @@ function vEnd(){
     <div class="sub" style="font-size:1.25rem">${tied.length>1 ? tied.map(t=>esc(nm(t))).join(' & ') + ' share the crown' : 'Ballpark champion'}</div>
     <div class="podium">${block(r[1],2)}${block(r[0],1)}${block(r[2],3)}</div>
     ${r.length > 3 ? `<div class="others">${r.slice(3).map((p,i)=>`<span class="other">${AV[p.av].e} ${i+4}. ${esc(nm(p))} · ${p.score}</span>`).join('')}</div>` : ''}
+    <div class="btn-row"><button class="btn big primary" data-a="next" data-primary>See the awards 🏅</button><button class="btn big" data-a="lobby">Back to lobby</button></div>
+  </section>`;
+}
+function vAwards(){
+  const r = ranked(), aw = S.awards || {}, n = r.length, cols = n <= 4 ? n : n <= 6 ? 3 : 4;
+  return `<section class="screen awards-screen ${n > 8 ? 'aw-crowd' : ''}">
+    <div class="end-title">🏅 The Ballpark Awards</div>
+    <div class="sub">Everybody's a winner at something</div>
+    <div class="awards" style="--cols:${cols}">${r.map((p, i) => { const a = aw[p.id] || {e:'🎉', n:'Good Sport', d:'Brought the fun'};
+      return `<div class="award" style="--c:${AV[p.av].c};--i:${i}">
+        <div class="aw-av av" style="--c:${AV[p.av].c}"><span class="dance" style="--i:${i}">${AV[p.av].e}</span></div>
+        <div class="aw-body"><div class="aw-name">${esc(nm(p))}${i === 0 && p.score > 0 ? ' 👑' : ''} <small>${p.score} pts</small></div><div class="aw-title">${a.e} ${a.n}</div><div class="aw-d">${esc(a.d)}</div></div>
+      </div>`; }).join('')}</div>
     <div class="btn-row"><button class="btn big primary" data-a="next" data-primary>Play again</button><button class="btn big" data-a="lobby">Back to lobby</button></div>
   </section>`;
+}
+function runAwards(){
+  SFX.fanfare(); rain(9000);
+  document.querySelectorAll('.award').forEach((el, i) => setTimeout(()=>{ SFX.pop(); }, 300 + i * 160));
+}
+/* Winners' avatars jump onto the screen with a spray of emoji. */
+function celebrate(){
+  const r = S.round; if(!r || !r.res) return;
+  const g = r.res.guessW, b = r.res.betW, ids = [...new Set([...g, ...b])].filter(byId);
+  if(!ids.length) return;
+  const layer = document.createElement('div'); layer.className = 'cele' + (ids.length > 6 ? ' many' : '');
+  layer.innerHTML = ids.map((id, i) => { const p = byId(id), gw = g.includes(id), bw = b.includes(id);
+    const tag = gw && bw ? '🎯 + 🪙' : gw ? '🎯 Winning guess' : '🪙 Good bet';
+    const bits = Array.from({length:12}, (_, k) => `<i style="--a:${Math.round(Math.random()*360)}deg;--d:${(4 + Math.random()*7).toFixed(1)}rem;--k:${k}">${k % 3 === 0 ? '✨' : gw && (!bw || k % 2) ? '🎯' : '🪙'}</i>`).join('');
+    return `<div class="cele-p" style="--i:${i}"><div class="cele-av av" style="--c:${AV[p.av].c}">${AV[p.av].e}${bits}</div><div class="cele-n">${esc(nm(p))}</div><div class="cele-t">${tag}</div></div>`; }).join('');
+  document.body.appendChild(layer); SFX.score();
+  setTimeout(()=>layer.classList.add('out'), 3600); setTimeout(()=>layer.remove(), 4400);
 }
 
 /* live (no re-render) updates */
@@ -711,7 +861,9 @@ function render(){
   if(S.phase === 'bet') SFX.coin();
   if(S.phase === 'reveal') runReveal();
   if(S.phase === 'scores') runScores();
-  if(S.phase === 'end') setTimeout(()=>{ SFX.fanfare(); burst(150,.5,.4); rain(6000); }, 900);
+  if(S.phase === 'end' && S.endStage !== 'awards'){ setTimeout(()=>{ SFX.fanfare(); burst(150,.5,.4); rain(6000); }, 900); autoAfter(10000, showAwards); }
+  if(S.phase === 'end' && S.endStage === 'awards') runAwards();
+  $('#hb-pause').hidden = ['title','lobby'].includes(S.phase); $('#hb-pause').textContent = S.paused ? '▶️' : '⏸️';
 }
 function runReveal(){
   const q = curQ(); revealDone = false;
@@ -737,6 +889,8 @@ function finishReveal(){
   $('#rnum').textContent = q.yr ? String(q.a) : fmtNum(q.a);
   setTimeout(()=>{ const a = $('#rafter'); a && a.classList.add('show'); }, 400);
   SFX.ding(); burst(80, .5, .35);
+  setTimeout(()=>{ if(S.phase === 'reveal') celebrate(); }, 900);
+  autoAfter(11000, ()=>go('scores'));
 }
 function runScores(){
   Object.keys(S.gain).length ? SFX.score() : SFX.sad();
@@ -748,6 +902,7 @@ function runScores(){
       road.style.setProperty('--p', np);
     });
     runT = setTimeout(()=>{ document.querySelectorAll('.runner.moving').forEach(r => r.classList.remove('moving')); if(checkWin()){ burst(130,.5,.3); SFX.fanfare(); } }, 1650);
+    autoAfter(checkWin() ? 7000 : 7500, () => next());
   }, 450);
   S.prev = {}; S.gain = {}; save();
 }
@@ -765,7 +920,7 @@ function paintPanel(){
     ${timersHTML()}
     <div class="trow"><span class="label">Points to win</span><div class="stepper"><button class="btn sm" data-a="target" data-v="-1">−</button><span class="set-v">${S.settings.target}</span><button class="btn sm" data-a="target" data-v="1">＋</button></div></div>
     <div class="set-h" style="text-align:right;margin-top:-.5rem">≈ ${estimate().rounds} questions · about ${estimate().mins} min</div>
-    ${['noOver','bonus','ai'].map(k => { const t = {noOver:['🎯 No going over','Closest without going over wins'], bonus:['⭐ Double points','Every 5th round counts twice'], ai:['✨ Fresh AI questions','Claude writes new ones when the library runs low']}[k];
+    ${['auto','noOver','bonus','ai'].map(k => { const t = {auto:['⏩ Hands-free','Moves to the scoreboard and next question on its own'], noOver:['🎯 No going over','Closest without going over wins'], bonus:['⭐ Double points','Every 5th round counts twice'], ai:['✨ Fresh AI questions','Claude writes new ones when the library runs low']}[k];
       return `<div class="rule"><span>${t[0]}<small>${t[1]}</small></span><button class="toggle ${S.settings[k]?'on':''}" data-a="tog" data-v="${k}" aria-pressed="${S.settings[k]}"><span></span></button></div>`; }).join('')}
     ${S.phase === 'lobby' ? '' : `<div class="set-h" style="text-align:left">New timer lengths start next round. To change the countdown that's running now, use −10s / +10s under the timer.</div>`}
     <div class="btn-row"><button class="btn primary" data-a="closePanel">Done</button></div></div>`;
@@ -813,6 +968,7 @@ $('#hostbar').addEventListener('click', e => {
   if(h === 'full') toggleFull();
   if(h === 'home') A.lobby();
   if(h === 'skip') next();
+  if(h === 'pause') togglePause();
   if(h === 'settings') openPanel();
 });
 function toggleFull(){ try{ if(!document.fullscreenElement) document.documentElement.requestFullscreen(); else document.exitFullscreen(); }catch(e){} }
@@ -820,6 +976,7 @@ document.addEventListener('keydown', e => {
   if(!$('#panel').hidden){ if(e.key === 'Escape') $('#panel').hidden = true; return; }
   if(e.target.matches && e.target.matches('input,textarea')) return;
   if(e.key === 'f' || e.key === 'F'){ toggleFull(); return; }
+  if(e.key === 'p' || e.key === 'P'){ togglePause(); return; }
   if(e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowRight' || e.key === 'PageDown'){
     const p = app.querySelector('[data-primary]'); if(p && p.disabled) return;
     e.preventDefault(); primary();

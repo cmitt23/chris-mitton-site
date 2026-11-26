@@ -99,6 +99,17 @@ body{min-height:100%;overscroll-behavior:none}
 .lbr.me{border-color:var(--acc2);background:rgba(56,225,211,.08)}
 .lbr.first .rk{color:var(--gold)}
 
+.pausebar{margin-top:.5rem;text-align:center;font-weight:600;font-size:.85rem;color:var(--gold);border:1px solid rgba(255,210,94,.4);border-radius:999px;padding:.3rem}
+.award-card{display:flex;flex-direction:column;align-items:center;gap:.35rem;background:linear-gradient(180deg,rgba(255,210,94,.14),rgba(255,255,255,.03));border:1px solid rgba(255,210,94,.45);border-radius:1.4rem;padding:1.2rem 1rem;animation:pop .6s var(--spring) both}
+.award-card .aw-e{font-size:2.6rem;line-height:1}
+.dance{display:inline-block;animation:dance .7s ease-in-out infinite alternate}
+.party{position:fixed;inset:0;z-index:70;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1rem;background:radial-gradient(circle at 50% 45%,rgba(0,0,0,.6),transparent 65%);animation:fade .25s both;transition:opacity .6s}
+.party.out{opacity:0}
+.party-av{position:relative;width:8rem;height:8rem;font-size:5rem;animation:pop .6s var(--spring) both, partyHop .5s .6s ease-in-out infinite alternate}
+@keyframes partyHop{to{transform:translateY(-1rem) rotate(8deg)}}
+.party-av i{position:absolute;left:50%;top:45%;font-size:1.7rem;font-style:normal;opacity:0;animation:spray 1.2s var(--ease) forwards;animation-delay:calc(.35s + var(--k)*.03s)}
+.party-t{font:700 1.4rem var(--disp);text-align:center;padding:0 1rem;text-shadow:0 .2rem 1rem rgba(0,0,0,.8)}
+#app.still .stack,#app.still .center,#app.still .award-card,#app.still .slots *{animation:none!important}
 .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 1rem);transform:translateX(-50%);background:#fff;color:#0a0a12;font-weight:600;padding:.7rem 1.1rem;border-radius:999px;z-index:60;box-shadow:0 1rem 2rem rgba(0,0,0,.4);animation:fadeUp .3s var(--ease) both;max-width:90vw;text-align:center}
 .spin{width:2.4rem;height:2.4rem;border-radius:50%;border:3px solid var(--line2);border-top-color:var(--acc2);animation:sp 1s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
@@ -123,7 +134,7 @@ let code = (new URLSearchParams(location.search).get('r') || '').toUpperCase().r
 let me = SS.get('bp-me') || {pid:newId(), name:'', av:null, code:null};
 let draft = {name: me.name || '', av: me.av};
 let st = null, stAt = 0, room = null, linkOk = false, lastSeen = 0;
-let view = '', editing = false, typed = '', lost = false, flash = null;
+let lastHtml = '', view = '', editing = false, typed = '', lost = false, flash = null, partyRound = null;
 let pend = SS.get('bp-pend') || {};   // {round, guess, bet} — what this phone sent this round
 
 const saveMe = () => SS.set('bp-me', me);
@@ -169,6 +180,7 @@ function onMsg(m){
   if(pend.round !== st.round){ pend = {round: st.round}; savePend(); }
   const mine = P(me.pid); if(mine){ me.av = mine.av; me.name = mine.name; saveMe(); }
   render();
+  if(st.phase === 'reveal' && st.res && st.res.gains[me.pid] && partyRound !== st.round){ partyRound = st.round; party(st.res.guessW.includes(me.pid), st.res.betW.includes(me.pid), st.res.gains[me.pid]); }
 }
 
 /* ---------------- views ---------------- */
@@ -177,7 +189,7 @@ function bar(){
   return `<div class="bar">${avOf(p)}<span class="bar-n">${esc(nm(p))}</span>
     ${st.bonus && ['question','bet','reveal'].includes(st.phase) ? '<span class="pill gold">⭐ x2</span>' : ''}
     ${['question','bet','reveal','scores'].includes(st.phase) ? `<span class="pill">Round ${st.round}</span>` : ''}
-    <span class="bar-s">${p.score}<small>pts</small></span></div>`;
+    <span class="bar-s">${p.score}<small>pts</small></span></div>${st.paused && st.phase !== 'lobby' ? '<div class="pausebar">⏸ The host paused the game</div>' : ''}`;
 }
 function vCode(){
   return `<div class="center"><div class="logo-sm">Ballpark<span>.</span></div>
@@ -291,12 +303,28 @@ function vScores(){
 }
 function vEnd(){
   const c = P(st.champ), r = [...st.players].sort((a,b)=>b.score-a.score), myRank = 1 + r.filter(x => x.score > (P(me.pid)||{score:0}).score).length;
+  const aw = st.awards && st.awards[me.pid], p = P(me.pid);
+  if(aw && p) return `<div class="stack" style="text-align:center">
+    <div class="label">🏅 Your Ballpark award</div>
+    <div class="award-card"><div class="me-big"><span class="av" style="--c:${AV[p.av].c}"><span class="dance">${AV[p.av].e}</span></span></div>
+      <div class="aw-e">${aw.e}</div><div class="h2">${esc(aw.n)}</div><div class="muted">${esc(aw.d)}</div></div>
+    <div class="muted">You finished <b>#${myRank}</b> with <b>${p.score}</b> points</div>
+    <div style="text-align:left">${leaderboard()}</div>
+    <div class="muted" style="font-size:.85rem">Stay here — if the host starts another game you're already in.</div></div>`;
   return `<div class="stack" style="text-align:center">
     <div class="me-big" style="display:flex;justify-content:center">${c ? avOf(c) : ''}</div>
     <div class="h2">${c ? (c.id === me.pid ? '🏆 You win!' : `🏆 ${esc(nm(c))} wins!`) : 'Game over'}</div>
-    <div class="muted">You finished <b>#${myRank}</b></div>
-    <div style="text-align:left">${leaderboard()}</div>
-    <div class="muted" style="font-size:.85rem">Stay here — if the host starts another game you're already in.</div></div>`;
+    <div class="muted">You finished <b>#${myRank}</b> · awards coming up on the TV…</div>
+    <div style="text-align:left">${leaderboard()}</div></div>`;
+}
+/** Confetti-style burst over your own avatar when you score. */
+function party(gw, bw, pts){
+  const p = P(me.pid); if(!p) return;
+  const d = document.createElement('div'); d.className = 'party';
+  const bits = Array.from({length:16}, (_, k) => `<i style="--a:${Math.round(Math.random()*360)}deg;--d:${(5 + Math.random()*8).toFixed(1)}rem;--k:${k}">${k % 3 === 0 ? '✨' : gw && (!bw || k % 2) ? '🎯' : '🪙'}</i>`).join('');
+  d.innerHTML = `<div class="party-av av" style="--c:${AV[p.av].c}">${AV[p.av].e}${bits}</div><div class="party-t">+${pts}! ${gw && bw ? 'Great guess AND a great bet!' : gw ? 'Your guess won!' : 'Your bet paid off!'}</div>`;
+  document.body.appendChild(d); try{ navigator.vibrate && navigator.vibrate([80, 60, 140]); }catch(e){}
+  setTimeout(() => d.classList.add('out'), 2600); setTimeout(() => d.remove(), 3300);
 }
 
 /* ---------------- render ---------------- */
@@ -305,10 +333,12 @@ function render(force){
   if(!code){ v = vCode(); key = 'code'; }
   else if(!st){ v = vWait(); key = 'wait' + lost; }
   else if(!inGame() || flash === 'edit'){ v = vJoin(); key = 'join'; }
-  else { v = {lobby:vLobby, question:vQuestion, bet:vBet, reveal:vReveal, scores:vScores, end:vEnd}[st.phase](); key = st.phase + st.round + (st.phase === 'question' ? `${editing}${pend.guess}${st.answered.includes(me.pid)}${leftMs()===0}` : ''); }
+  else { v = {lobby:vLobby, question:vQuestion, bet:vBet, reveal:vReveal, scores:vScores, end:vEnd}[st.phase](); key = st.phase + st.round + (st.endStage || '') + (st.phase === 'question' ? `${editing}${pend.guess}${st.answered.includes(me.pid)}${leftMs()===0}` : ''); }
   // Never wipe a half-typed guess or name just because a heartbeat arrived.
   if(!force && key === view && (key === 'join' || $('#guessIn'))) return;
-  view = key; app.innerHTML = v; tick();
+  if(!force && key === view && v === lastHtml) return;   // heartbeat with nothing new
+  app.classList.toggle('still', key === view);           // same screen updated: don't replay entrance animations
+  view = key; lastHtml = v; app.innerHTML = v; tick();
   const gi = $('#guessIn'); if(gi){ gi.focus(); onType(); }
 }
 function onType(){
