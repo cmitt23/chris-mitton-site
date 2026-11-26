@@ -8,15 +8,25 @@ const AV = [
 ];
 
 const CATS = {
-  animals:{e:'🐾',n:'Animal Kingdom',c:'#34D399'},
-  body:   {e:'🫀',n:'The Human Body',c:'#FB7185'},
-  space:  {e:'🪐',n:'Outer Space',c:'#A78BFA'},
-  records:{e:'🏆',n:'World Records',c:'#FBBF24'},
-  gospel: {e:'📖',n:'Scriptures & Church History',c:'#60A5FA'},
-  earth:  {e:'🌎',n:'Planet Earth',c:'#2DD4BF'},
-  when:   {e:'🕰️',n:'What Year?',c:'#F472B6'},
-  brain:  {e:'🧮',n:'Brain Busters',c:'#FB923C'}
+  animals:   {e:'🐾',n:'Animals',c:'#34D399'},
+  body:      {e:'🫀',n:'Human Body',c:'#FB7185'},
+  space:     {e:'🪐',n:'Space',c:'#A78BFA'},
+  science:   {e:'🔬',n:'Science & Tech',c:'#22D3EE'},
+  earth:     {e:'🌎',n:'Places & Nature',c:'#2DD4BF'},
+  history:   {e:'🏛️',n:'History',c:'#F472B6'},
+  popculture:{e:'⭐',n:'Pop Culture',c:'#F9A8D4'},
+  movies:    {e:'🎬',n:'Movies & TV',c:'#F87171'},
+  music:     {e:'🎵',n:'Music',c:'#C084FC'},
+  games:     {e:'🎮',n:'Video Games & Toys',c:'#818CF8'},
+  sports:    {e:'🏈',n:'Sports',c:'#FB923C'},
+  food:      {e:'🍕',n:'Food & Drink',c:'#FACC15'},
+  records:   {e:'🏆',n:'World Records',c:'#FBBF24'},
+  brain:     {e:'🧮',n:'Brain Busters',c:'#FDBA74'},
+  everyday:  {e:'🧦',n:'Everyday Weirdness',c:'#A3E635'},
+  gospel:    {e:'📖',n:'Scriptures & Church History',c:'#60A5FA'},
+  when:      {e:'🕰️',n:'History',c:'#F472B6'}   // legacy key used by the offline bank
 };
+const GENRE_KEYS = Object.keys(CATS).filter(k => k !== 'when');
 
 const QS = [
   // Animal Kingdom (13)

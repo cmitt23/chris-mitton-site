@@ -53,6 +53,19 @@ body.idle, body.idle *{cursor:none!important}
 .lp:hover .lp-x{opacity:1}
 .lobby-players.big .lp{padding:.55rem .4rem .5rem;gap:.3rem}.lobby-players.big .av{width:2.8rem;height:2.8rem;font-size:1.6rem}.lobby-players.big .lp-n{font-size:.95rem}
 .lp-empty{grid-column:1/-1;color:var(--faint);text-align:center;font-size:1.1rem;padding:1.6rem;border:1px dashed var(--line2);border-radius:1.1rem}
+.genres{width:100%;max-width:60rem;display:flex;flex-direction:column;gap:.45rem;align-items:center}
+.g-head{display:flex;align-items:center;gap:.6rem}
+.linkbtn{background:none;border:none;color:var(--acc2);font:600 .8rem 'Inter';cursor:pointer;padding:.1rem .3rem}
+.gchips{display:flex;flex-wrap:wrap;gap:.32rem;justify-content:center}
+.gchip{font:600 .8rem 'Inter';border:1px solid var(--line);background:transparent;color:var(--faint);border-radius:999px;padding:.32em .75em;cursor:pointer;transition:all .2s}
+.gchip.on{color:var(--ink);border-color:color-mix(in srgb,var(--c) 60%, transparent);background:color-mix(in srgb,var(--c) 14%, transparent)}
+.sumline{font-size:.88rem;color:var(--muted);text-align:center;max-width:62rem;line-height:1.6}
+.sumline b{color:var(--ink)}
+.libline{font-size:.85rem;color:var(--muted);text-align:center;min-height:1.2rem}
+.libline b{color:var(--ink)}
+.libline .writing{color:var(--acc2);animation:pulse 1.6s ease-in-out infinite;display:inline-block}
+.libline .warn{color:var(--gold)}
+.src{display:block;font-size:.78rem;color:var(--faint);margin-top:.2rem}
 .settings{display:flex;gap:.8rem;flex-wrap:wrap;justify-content:center;align-items:stretch}
 .set{background:var(--glass);border:1px solid var(--line);border-radius:1.1rem;padding:.75rem 1rem;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.45rem;min-width:12rem}
 .set-v{font:700 1.9rem var(--disp);min-width:2.4em;text-align:center}
@@ -233,17 +246,20 @@ body.idle, body.idle *{cursor:none!important}
 const KEY = 'ballpark-live-host-v1', SEEN_KEY = 'ballpark-live-seen';
 const $ = s => document.querySelector(s);
 const app = $('#app');
-function fresh(){ return {code:null, hostId:newId(), phase:'title', settings:{target:22, targetTouched:false, timer:45, betTimer:30, bonus:true, noOver:true}, players:[], order:[], pos:0, round:null, prev:{}, gain:{}, muted:false, seq:0}; }
+function fresh(){ return {code:null, hostId:newId(), phase:'title', settings:{target:22, targetTouched:false, timer:45, betTimer:30, bonus:true, noOver:true, ai:true, genres:GENRE_KEYS.slice()}, players:[], queue:[], usedIds:[], usedTexts:[], recentGenres:[], pos:0, round:null, prev:{}, gain:{}, muted:false, seq:0}; }
 function load(){ try{ const s = JSON.parse(localStorage.getItem(KEY)); return s && s.settings ? Object.assign(fresh(), s) : null; }catch(e){ return null; } }
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
 function loadSeen(){ try{ return JSON.parse(localStorage.getItem(SEEN_KEY)) || []; }catch(e){ return []; } }
 function markSeen(i){ try{ let s = loadSeen(); if(!s.includes(i)) s.push(i); if(s.length >= QS.length) s = [i]; localStorage.setItem(SEEN_KEY, JSON.stringify(s)); }catch(e){} }
 let S = load() || fresh();
+S.settings = Object.assign(fresh().settings, S.settings);
+S.settings.genres = S.settings.genres.filter(k => GENRE_KEYS.includes(k));
 
 const byId = id => S.players.find(p => p.id === id);
 const nm = p => p ? ((p.name||'').trim() || AV[p.av].n) : '';
 const names = ids => ids.map(byId).filter(Boolean).map(p => esc(nm(p))).join(', ');
-const curQ = () => S.round ? QS[S.round.qi] : null;
+const curQ = () => S.round ? S.round.q : null;
+const isUuid = x => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(String(x));
 const isBonus = () => S.settings.bonus && (S.pos + 1) % 5 === 0;
 const pts = () => isBonus() ? 2 : 1;
 const ranked = () => [...S.players].sort((a,b)=>b.score-a.score);
@@ -291,7 +307,7 @@ function pub(){
     slots: r && (ph === 'bet' || after) ? r.slots : null,
     guesses: r && ph !== 'question' ? r.guesses : null,
     bets: r && (ph === 'bet' || after) ? r.bets : null,
-    answer: after ? {a:q.a, ab:!!q.ab, yr:!!q.yr, u:q.u, f:q.f} : null,
+    answer: after ? {a:q.a, ab:!!q.ab, yr:!!q.yr, u:q.u, f:q.f, src:q.src || ''} : null,
     res: r && after ? r.res : null,
     champ: ph === 'end' ? (checkWin() || ranked()[0] || {}).id : null
   };
@@ -336,6 +352,74 @@ function onJoin(m){
 }
 
 /* =========================================================
+   QUESTION LIBRARY (Supabase) + fresh AI questions (Claude)
+   ========================================================= */
+const LIB = {busy:0, made:0, err:null, fails:0, limited:false, ready:false};
+let topT = null;
+function topUpSoon(ms = 600){ clearTimeout(topT); topT = setTimeout(topUp, ms); }
+function wantQueue(){ return ['lobby','end'].includes(S.phase) ? Math.min(estimate().rounds + 3, 40) : 8; }
+async function topUp(){
+  if(S.phase === 'title' || !S.settings.genres.length) return paintLib();
+  const want = wantQueue();
+  if(S.queue.length < want){
+    const r = await bpApi({action:'pick', hostId:S.hostId, genres:S.settings.genres, count:want - S.queue.length,
+      exclude:[...S.queue.map(q => q.id), ...S.usedIds].filter(isUuid)}, 20000);
+    if(r.questions){
+      const ids = new Set([...S.queue.map(q => q.id), ...S.usedIds]);
+      r.questions.forEach(q => { if(!ids.has(q.id) && S.settings.genres.includes(q.c)) S.queue.push(q); });
+      shuffle(S.queue); save(); LIB.ready = true;
+    } else LIB.err = r.error;
+  }
+  const gap = want - S.queue.length - LIB.busy * 4;
+  if(S.settings.ai && gap > 0 && !LIB.limited && LIB.fails < 3){
+    const jobs = Math.min(Math.ceil(gap / 4), 3 - LIB.busy);
+    for(let i = 0; i < jobs; i++) genJob();
+  }
+  paintLib();
+}
+async function genJob(){
+  LIB.busy++; paintLib();
+  // Write for the genres that have the fewest questions waiting.
+  const cnt = k => S.queue.filter(q => q.c === k).length;
+  const pool = shuffle(S.settings.genres.slice()).sort((a, b) => cnt(a) - cnt(b));
+  const gs = pool.slice(0, pool.length > 1 && Math.random() < .5 ? 2 : 1);
+  const r = await bpApi({action:'generate', hostId:S.hostId, genres:gs, count:4});
+  LIB.busy--;
+  if(r.error){ LIB.err = r.error; if(r.limited) LIB.limited = true; else LIB.fails++; }
+  else {
+    LIB.err = null; LIB.made += r.questions.length; if(!r.questions.length) LIB.fails++;
+    r.questions.forEach(q => { if(S.settings.genres.includes(q.c)) S.queue.splice(Math.floor(Math.random() * (S.queue.length + 1)), 0, q); });
+    save();
+  }
+  paintLib(); topUpSoon(300);
+}
+function takeNext(){
+  const ok = q => S.settings.genres.includes(q.c) && !S.usedTexts.includes(q.q);
+  const recent = S.recentGenres.slice(-2);
+  let i = S.queue.findIndex(q => ok(q) && !recent.includes(q.c));
+  if(i < 0) i = S.queue.findIndex(ok);
+  const q = i >= 0 ? S.queue.splice(i, 1)[0] : localFallback();
+  if(q){ S.recentGenres = [...S.recentGenres, q.c].slice(-3); }
+  topUpSoon(); return q;
+}
+/** Offline backup: the built-in questions, if the question server can't be reached. */
+function localFallback(){
+  const map = {when:'history'}, seen = new Set(loadSeen());
+  const pool = QS.map((x, i) => ({x, i})).filter(({x}) => S.settings.genres.includes(map[x.c] || x.c) && !S.usedTexts.includes(x.q));
+  if(!pool.length) return null;
+  const freshP = pool.filter(p => !seen.has(p.i)), use = freshP.length ? freshP : pool;
+  const {x, i} = use[Math.floor(Math.random() * use.length)]; markSeen(i);
+  return {id:'local-' + i, c:map[x.c] || x.c, q:x.q, a:x.a, u:x.u, ab:!!x.ab, yr:!!x.yr, f:x.f, src:''};
+}
+function paintLib(){
+  const el = $('#libline'); if(!el) return;
+  const n = S.queue.length;
+  el.innerHTML = !S.settings.genres.length ? '⚠️ Pick at least one genre'
+    : `📚 <b>${n}</b> question${n===1?'':'s'} ready` + (LIB.busy ? ` · <span class="writing">✨ Claude is writing ${LIB.busy*4} new ones…</span>` : '')
+      + (LIB.made ? ` · ${LIB.made} new this session` : '') + (LIB.err ? ` · <span class="warn">${esc(LIB.err)}</span>` : '');
+}
+
+/* =========================================================
    GAME FLOW
    ========================================================= */
 let advT = null;
@@ -358,13 +442,13 @@ function hostRoom(){
 function startGame(){
   if(S.players.length < 2) return;
   S.players.forEach(p => p.score = 0);
-  const seen = new Set(loadSeen());
-  S.order = [...shuffle(QS.map((_, i) => i).filter(i => !seen.has(i))), ...shuffle([...seen].filter(i => i < QS.length))];
-  S.pos = 0; S.prev = {}; S.gain = {}; ac(); startRound();
+  S.pos = 0; S.prev = {}; S.gain = {}; S.usedIds = []; S.usedTexts = []; S.recentGenres = []; ac(); startRound();
 }
 function startRound(){
-  const qi = S.order[S.pos]; markSeen(qi);
-  S.round = {qi, guesses:{}, bets:{}, slots:null, res:null, ends: S.settings.timer ? Date.now() + S.settings.timer*1000 + 1500 : null, total: S.settings.timer, timeUp:false};
+  const q = takeNext();
+  if(!q){ go('end'); return; }
+  S.usedIds.push(q.id); S.usedTexts.push(q.q);
+  S.round = {q, guesses:{}, bets:{}, slots:null, res:null, ends: S.settings.timer ? Date.now() + S.settings.timer*1000 + 1500 : null, total: S.settings.timer, timeUp:false};
   go('question');
 }
 function toBet(){
@@ -382,10 +466,11 @@ function toReveal(){
   S.prev = {}; S.players.forEach(p => S.prev[p.id] = p.score);
   S.gain = {...r.res.gains};
   Object.entries(r.res.gains).forEach(([pid, g]) => { const p = byId(pid); if(p) p.score += g; });
+  if(isUuid(q.id)) bpApi({action:'played', hostId:S.hostId, questionId:q.id, guesses:Object.values(r.guesses)});
   go('reveal');
 }
 function next(){
-  if(checkWin() || S.pos + 1 >= S.order.length){ go('end'); return; }
+  if(checkWin()){ go('end'); return; }
   S.pos++; startRound();
 }
 function primary(){
@@ -446,13 +531,12 @@ function vLobby(){
         <h1 class="h1">Who's playing?</h1>
         <div class="sub" id="lobbySub"></div>
         <div class="lobby-players" id="lobbyPlayers"></div>
-        <div class="settings">
-          <div class="set"><div class="label">Points to win</div>
-            <div class="stepper"><button class="btn sm" data-a="target" data-v="-1">−</button><span class="set-v">${S.settings.target}</span><button class="btn sm" data-a="target" data-v="1">＋</button></div>
-            <div class="set-h">≈ ${e.rounds} questions · about ${e.mins} min</div></div>
-          <div class="set">${timersHTML()}</div>
-          <div class="set rules">${tog('noOver','🎯 No going over','Closest without going over wins')}${tog('bonus','⭐ Double points','Every 5th round counts twice')}</div>
+        <div class="genres">
+          <div class="g-head"><span class="label">Question genres</span><button class="linkbtn" data-a="gAll">All</button><button class="linkbtn" data-a="gNone">None</button></div>
+          <div class="gchips">${GENRE_KEYS.map(k => `<button class="gchip ${S.settings.genres.includes(k)?'on':''}" style="--c:${CATS[k].c}" data-a="genre" data-v="${k}">${CATS[k].e} ${CATS[k].n}</button>`).join('')}</div>
+          <div class="libline" id="libline"></div>
         </div>
+        <div class="sumline">🏁 First to <b>${S.settings.target}</b> · ⏱️ ${S.settings.timer ? S.settings.timer + 's' : 'no'} guess / ${S.settings.betTimer ? S.settings.betTimer + 's' : 'no'} bet timer · ${S.settings.noOver ? '🎯 no going over' : '🎯 closest wins'}${S.settings.bonus ? ' · ⭐ double every 5th' : ''}${S.settings.ai ? ' · ✨ AI on' : ' · ✨ AI off'} <span class="muted">(≈ ${e.mins} min)</span> <button class="linkbtn" data-a="openSettings">Change settings</button></div>
         <div class="btn-row">
           <button class="btn ghost" data-a="endRoom">Close room</button>
           <button class="btn big primary" id="startBtn" data-a="start" data-primary>Start game →</button>
@@ -552,19 +636,19 @@ function vReveal(){
           <span>🎯 Winning guess: <b>${g.length ? names(g) : (r.res.winKeys.includes('high') ? 'everyone was too high!' : 'nobody')}</b></span>
           ${r.slots && r.slots.length ? `<span>🪙 Bet right: <b>${b.length ? names(b) : 'nobody'}</b></span>` : ''}
         </div>
-        <div class="r-fact"><span class="bulb">💡</span><span>${esc(q.f)}</span></div>
-        <button class="btn big primary" data-a="next" data-primary>Scoreboard →</button>
+        <div class="r-fact"><span class="bulb">💡</span><span>${esc(q.f)}${q.src ? `<span class="src">Source: ${esc(q.src)}</span>` : ''}</span></div>
+        <div class="btn-row">${isUuid(q.id) ? `<button class="btn ghost" id="flagBtn" data-a="flag" ${r.flagged?'disabled':''}>${r.flagged ? 'Removed from library ✓' : '🚩 Bad question'}</button>` : ''}<button class="btn big primary" data-a="next" data-primary>Scoreboard →</button></div>
       </div>
     </div>
   </section>`;
 }
 function vScores(){
   const r = ranked(), champ = checkWin(), rankOf = id => 1 + r.filter(x => x.score > byId(id).score).length;
-  const left = S.order.length - S.pos - 1, lead = r[0] ? r[0].score : 0;
+  const lead = r[0] ? r[0].score : 0;
   return `<section class="screen game">
     <div class="sc-head">
       <h1 class="h1">${Object.keys(S.round.res.gains).length ? '🎉 Points on the board' : '😅 No points this round'}</h1>
-      <div class="sub">First to <b>${S.settings.target}</b> wins · ${left} question${left===1?'':'s'} left</div>
+      <div class="sub">First to <b>${S.settings.target}</b> wins · round ${S.pos + 1} done</div>
       ${champ ? `<div class="win-banner">🏆 We have a winner!</div>` : tieAtTop() ? `<div class="tie-banner">⚡ Tie at the top — next point wins</div>` : ''}
     </div>
     <div class="track ${S.players.length>8?'crowd':S.players.length>5?'many':''}">
@@ -580,7 +664,7 @@ function vScores(){
         </div>`;
       }).join('')}
     </div>
-    <div class="btn-row"><button class="btn big primary" data-a="next" data-primary>${champ || left<=0 ? 'Crown the champion 🏆' : 'Next question →'}</button></div>
+    <div class="btn-row"><button class="btn big primary" data-a="next" data-primary>${champ ? 'Crown the champion 🏆' : 'Next question →'}</button></div>
   </section>`;
 }
 function vEnd(){
@@ -621,7 +705,8 @@ function render(){
   $('#hb-set').hidden = ['title','lobby'].includes(S.phase);
   if(!$('#panel').hidden) paintPanel();
   $('#hb-mute').textContent = S.muted ? '🔇' : '🔊';
-  paintLive(); refreshLive(); lastSec = null;
+  paintLive(); refreshLive(); paintLib(); lastSec = null;
+  if(['lobby','end'].includes(S.phase)) topUpSoon(800);
   if(S.phase === 'question'){ SFX.whoosh(); if(isBonus()) setTimeout(()=>SFX.score(), 200); }
   if(S.phase === 'bet') SFX.coin();
   if(S.phase === 'reveal') runReveal();
@@ -667,6 +752,11 @@ function runScores(){
   S.prev = {}; S.gain = {}; save();
 }
 
+function genresChanged(){
+  S.queue = S.queue.filter(q => S.settings.genres.includes(q.c)); LIB.fails = 0; save();
+  document.querySelectorAll('.gchip').forEach(b => b.classList.toggle('on', S.settings.genres.includes(b.dataset.v)));
+  paintLib(); topUpSoon(900);
+}
 function afterSet(){ save(); if(S.phase === 'lobby') render(); else paintPanel(); pushState(); }
 function openPanel(){ $('#panel').hidden = false; paintPanel(); }
 function paintPanel(){
@@ -674,7 +764,10 @@ function paintPanel(){
   p.innerHTML = `<div class="pbox"><h2>Game settings</h2>
     ${timersHTML()}
     <div class="trow"><span class="label">Points to win</span><div class="stepper"><button class="btn sm" data-a="target" data-v="-1">−</button><span class="set-v">${S.settings.target}</span><button class="btn sm" data-a="target" data-v="1">＋</button></div></div>
-    <div class="set-h" style="text-align:left">New timer lengths start next round. To change the countdown that's running now, use −10s / +10s under the timer.</div>
+    <div class="set-h" style="text-align:right;margin-top:-.5rem">≈ ${estimate().rounds} questions · about ${estimate().mins} min</div>
+    ${['noOver','bonus','ai'].map(k => { const t = {noOver:['🎯 No going over','Closest without going over wins'], bonus:['⭐ Double points','Every 5th round counts twice'], ai:['✨ Fresh AI questions','Claude writes new ones when the library runs low']}[k];
+      return `<div class="rule"><span>${t[0]}<small>${t[1]}</small></span><button class="toggle ${S.settings[k]?'on':''}" data-a="tog" data-v="${k}" aria-pressed="${S.settings[k]}"><span></span></button></div>`; }).join('')}
+    ${S.phase === 'lobby' ? '' : `<div class="set-h" style="text-align:left">New timer lengths start next round. To change the countdown that's running now, use −10s / +10s under the timer.</div>`}
     <div class="btn-row"><button class="btn primary" data-a="closePanel">Done</button></div></div>`;
 }
 $('#panel').addEventListener('click', e => {
@@ -699,7 +792,13 @@ const A = {
   betTimer(v){ S.settings.betTimer = Number(v); afterSet(); },
   time(d){ const r = S.round; if(!r || !r.ends || r.timeUp) return; d = Number(d);
     r.ends = Math.max(Date.now() + 3000, r.ends + d*1000); r.total = Math.max(3, Math.round((r.ends - Date.now())/1000), r.total + d); save(); pushState(); },
-  tog(k){ S.settings[k] = !S.settings[k]; save(); render(); pushState(); },
+  tog(k){ S.settings[k] = !S.settings[k]; if(k === 'ai' && S.settings.ai){ LIB.fails = 0; LIB.err = null; } save(); render(); pushState(); },
+  openSettings(){ openPanel(); },
+  genre(k){ const g = S.settings.genres; S.settings.genres = g.includes(k) ? g.filter(x => x !== k) : [...g, k]; genresChanged(); },
+  gAll(){ S.settings.genres = GENRE_KEYS.slice(); genresChanged(); },
+  gNone(){ S.settings.genres = []; genresChanged(); },
+  flag(){ const q = curQ(), r = S.round; if(!q || !isUuid(q.id) || r.flagged) return; r.flagged = true; save();
+    bpApi({action:'flag', hostId:S.hostId, questionId:q.id, reason:'flagged by host'}); const b = $('#flagBtn'); if(b){ b.disabled = true; b.textContent = 'Removed from library ✓'; } },
   adj(v){ const [id, d] = v.split('|'); const p = byId(id); if(p){ p.score = Math.max(0, p.score + Number(d)); save(); render(); pushState(); } }
 };
 app.addEventListener('click', e => {
@@ -769,6 +868,7 @@ function wake(){ document.body.classList.remove('idle'); clearTimeout(idleT); id
 
 /* boot: resume an open room after a refresh */
 if(S.code && S.phase !== 'title'){ connect(); if(S.phase === 'reveal') S.phase = 'scores'; }
+if(S.phase !== 'title') topUpSoon(1500);
 render();
 </script>
 </body>

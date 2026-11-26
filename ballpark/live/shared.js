@@ -31,6 +31,18 @@ function openRoom(code, { presenceKey, presenceMeta, onMsg, onPresence, onStatus
   };
 }
 
+/** Call the ballpark question service (Supabase Edge Function). Never throws; returns {error} on failure. */
+async function bpApi(body, timeoutMs = 180000) {
+  try {
+    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), timeoutMs);
+    const r = await fetch(SB_URL + '/functions/v1/ballpark', { method: 'POST', signal: ctl.signal,
+      headers: { 'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY }, body: JSON.stringify(body) });
+    clearTimeout(t);
+    const j = await r.json().catch(() => ({}));
+    return r.ok ? j : { error: j.error || ('Server error ' + r.status), limited: !!j.limited };
+  } catch (e) { return { error: 'Could not reach the question server.' }; }
+}
+
 const newId = () => 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const newCode = () => Array.from({ length: 4 }, () => CODE_ABC[Math.floor(Math.random() * CODE_ABC.length)]).join('');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));

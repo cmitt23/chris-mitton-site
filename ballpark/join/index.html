@@ -275,7 +275,7 @@ function vReveal(){
     </div>
     ${g ? `<div class="h2" style="color:var(--mint)">+${g} point${g>1?'s':''}! 🎉</div>` : ''}
     <div style="text-align:left">${slotRows(true)}</div>
-    <div class="fact">💡 ${esc(a.f)}</div>
+    <div class="fact">💡 ${esc(a.f)}${a.src ? `<br><small style="color:var(--faint)">Source: ${esc(a.src)}</small>` : ''}</div>
   </div>`;
 }
 function leaderboard(){
