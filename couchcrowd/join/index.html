@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1A0B33">
+<title>Join · Couch Crowd</title>
+<meta name="description" content="Hop on the couch and play from your phone.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="/couchcrowd/icon.png">
+<link rel="apple-touch-icon" href="/couchcrowd/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../kit/kit.css">
+<style>
+html{background:var(--ink) var(--backdrop) fixed}
+body{overscroll-behavior:none}
+#app{max-width:32rem;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.1rem;
+  padding:calc(env(safe-area-inset-top) + 1rem) 1.25rem calc(env(safe-area-inset-bottom) + 1rem)}
+#app>*{flex:none}
+.big{height:min(15rem,34dvh)}
+.points{height:8rem;margin-bottom:1.5rem}
+.place{height:7rem;margin-bottom:1.5rem}
+.pick{display:flex;align-items:center;gap:.6rem;width:100%}
+.pick cc-char{flex:1;height:min(13rem,30dvh)}
+.pick .btn{width:4rem}
+.q{font-size:1.5rem;text-align:center;line-height:1.1}
+.time{width:100%;height:14px;background:var(--ink);padding:4px}
+.time i{display:block;height:100%;background:var(--gold)}
+.time.low i{background:var(--pink)}
+/* Guessing: the number pad fills whatever room is left. */
+#app.pad{height:100dvh;min-height:30rem;gap:.8rem}
+.show{display:flex;align-items:center;width:100%;min-height:5rem;background:var(--cream);color:var(--ink);box-shadow:0 0 0 4px var(--ink);padding:0 .6rem}
+.show output{flex:1;min-width:0;text-align:center;font-size:3.3rem;line-height:1.25;white-space:nowrap;overflow:hidden}
+.show output.empty{opacity:.62}
+.show button{width:3.4rem;height:4rem;background:none;cursor:pointer}
+.show svg{width:2.2rem;height:2.2rem;fill:var(--ink)}
+.keys{flex:1 1 auto!important;display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:1fr;gap:.35rem;width:100%;max-height:27rem;min-height:13rem}
+.keys .btn{min-height:0;height:100%;font-size:2.2rem}
+.slots{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;width:100%}
+.slots .btn{flex-direction:column;min-height:5.8rem;gap:.35rem;font-size:1.9rem;overflow-wrap:anywhere}
+.slots .who{display:flex;justify-content:center;align-items:center;height:2.1rem}
+.slots .who cc-char{height:1.9rem;margin:0 -.2rem}
+.slots .who cc-char canvas{animation:none}
+.slots .who cc-art{height:2.1rem;margin-left:.6rem;animation:drop .35s cubic-bezier(.3,1.6,.5,1)}
+@keyframes drop{from{transform:translateY(-2rem) scale(.4)}}
+#party{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50}
+.pop{animation:pop .4s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pop{from{transform:scale(.2)}}
+/* Sideways, the number pad sits next to the guess. */
+@media (orientation:landscape) and (max-height:34rem){
+  #app{max-width:56rem}
+  #app.pad{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:min-content;align-content:center;min-height:0;column-gap:1.5rem}
+  #app.pad .keys{grid-column:2;grid-row:1/span 8;height:calc(100dvh - 2rem);min-height:0}
+  #app.pad>:not(.keys){grid-column:1}
+}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<div id="live" class="sr" role="status"></div>
+<canvas id="party" aria-hidden="true" hidden></canvas>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
+<script type="module">
+import { openRoom, newId, cleanCode, esc, store, keepAwake, MAX_PLAYERS } from '../kit/room.js';
+import { CAST, animal } from '../kit/cast.js';
+import { W, H, confetti } from '../kit/scenery.js';
+import { backdrop } from '../kit/ui.js';
+import { fmtNum, parseGuess } from '../ballpark/rules.js';
+
+const $ = s => document.querySelector(s), app = $('#app'), tab = store('sessionStorage');
+const HOST_GONE = 12000; // hosts send something every 4 seconds
+
+let code = cleanCode(new URLSearchParams(location.search).get('r'));
+let me = tab.get('bp-me') || { pid: newId(), name: '', av: null, code: null };
+let sent = tab.get('bp-pend') || {}; // {code, round, guess, bet}: what this phone sent this round
+let draft = { name: me.name || '', av: me.av, picked: false };
+let st = null, stAt = 0, room = null, linkOk = false, lastSeen = 0, lost = false;
+let editingMe = false, changing = false, typed = '', shown = '', partied = null, heard = '';
+
+const saveMe = () => tab.set('bp-me', me), saveSent = () => tab.set('bp-pend', sent);
+const P = id => st?.players.find(p => p.id === id), mine = () => P(me.pid);
+const nameOf = p => (p.name || '').trim() || animal(p.av).name;
+const leftMs = () => st?.left == null ? null : Math.max(0, st.left - (Date.now() - stAt));
+const gone = () => !!st && (!linkOk || Date.now() - lastSeen > HOST_GONE);
+const buzz = ms => { try { navigator.vibrate?.(ms); } catch (e) {} };
+function toast(text) {
+  document.querySelector('.toast')?.remove();
+  const el = Object.assign(document.createElement('div'), { className: 'toast', textContent: text });
+  el.setAttribute('role', 'alert');
+  document.body.append(el);
+  setTimeout(() => el.remove(), 3200);
+}
+
+// ---- Network ----
+
+let tries = 0;
+function connect() {
+  room?.close();
+  const attempt = ++tries;
+  st = null; lost = false; linkOk = false;
+  room = openRoom(code, {
+    presenceKey: me.pid, presenceMeta: { role: 'player' }, onMsg,
+    onStatus: s => {
+      if (attempt !== tries) return;
+      linkOk = s === 'SUBSCRIBED';
+      if (linkOk) { room.send({ t: 'hello', pid: me.pid }); if (me.code === code && me.av != null) sendJoin(); }
+      render();
+    },
+  });
+  setTimeout(() => { if (attempt === tries && !st) { lost = true; render(); } }, 6000);
+  render();
+}
+const sendJoin = () => room?.send({ t: 'join', pid: me.pid, name: me.name, av: me.av });
+const sendGuess = () => room?.send({ t: 'guess', pid: me.pid, round: st.round, value: sent.guess });
+const sendBet = () => room?.send({ t: 'bet', pid: me.pid, round: st.round, key: sent.bet });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && linkOk) room?.send({ t: 'hello', pid: me.pid }); });
+setInterval(() => { if (room && linkOk && Date.now() - lastSeen > 6000) room.send({ t: 'hello', pid: me.pid }); }, 3000);
+
+function onMsg(m) {
+  if (!m) return;
+  if (m.t === 'notice') {
+    if (m.to !== me.pid) return;
+    if (m.code === 'avTaken' || m.code === 'avSwapped') toast('Someone has that character, so you got a different one.');
+    if (m.code === 'full') toast('The couch is full!');
+    if (m.code === 'kicked') toast('The host removed you from the game.');
+    if (['full', 'kicked', 'gone'].includes(m.code)) { me.code = null; saveMe(); if (st) st.players = st.players.filter(p => p.id !== me.pid); }
+    return render();
+  }
+  if (m.t === 'closed') { st = null; lost = true; me.code = null; saveMe(); return render(); }
+  if (m.t !== 'state' || m.code !== code) return;
+  lastSeen = Date.now();
+  if (st && m.seq < st.seq && m.phase === st.phase) return;
+  const before = st;
+  st = m; stAt = Date.now(); lost = false;
+  if (!before || before.round !== st.round || before.phase !== st.phase) changing = false;
+  if (sent.code !== code || sent.round !== st.round) { sent = { code, round: st.round }; typed = ''; saveSent(); }
+  if (['lobby', 'end'].includes(st.phase)) { sent = {}; typed = ''; partied = null; }
+  const p = mine();
+  if (p) { me.av = p.av; me.name = p.name; saveMe(); }
+  if (p && leftMs() !== 0 && !st.paused) { // if the host missed our guess or bet, send it again
+    if (st.phase === 'question' && sent.guess != null && !st.answered.includes(me.pid)) sendGuess();
+    if (st.phase === 'bet' && sent.bet && st.bets?.[me.pid] !== sent.bet) sendBet();
+  }
+  render();
+  if (st.phase === 'reveal' && st.res?.gains[me.pid] && partied !== st.round) { partied = st.round; buzz([80, 60, 140]); party(); }
+}
+
+// ---- Screens: each one has one job ----
+
+const char = (av, mood, cls = 'big') => `<cc-char class="${cls}" av="${av}" mood="${mood}"></cc-char>`;
+const art = (kind, pick) => `<cc-art class="big" kind="${kind}" pick="${pick}"></cc-art>`;
+const title = (text, look = 'gold', cls = '') => `<cc-block class="${cls}" text="${esc(text)}" look="${look}"></cc-block>`;
+const say = (text, cls = '') => `<div class="say ${cls}">${esc(text)}</div>`;
+const button = (action, text, cls = '', more = '') => `<button class="btn ${cls}" data-a="${action}" ${more}>${text}</button>`;
+/** Only needed when there's no TV. Hosts that don't say (older versions of the app) might not have one. */
+const question = () => !st.q ? '' : st.tv === true ? `<p class="sr">${esc(st.q.text)}</p>`
+  : `<p class="q">${esc(st.q.text)}</p>${leftMs() == null ? '' : '<div class="time" id="time"><i></i></div>'}`;
+
+function codeScreen() {
+  return `${art('mascot', 'smile')}${say('What’s the code?')}
+    <input class="field" id="codeIn" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD" aria-label="Game code">
+    ${button('setCode', 'Join')}`;
+}
+function findScreen() {
+  return lost ? `${art('mascot', 'sleep')}${say(`Can’t find ${code}`)}${say('Check the code, and make sure the host’s game is open.', 'small')}
+      ${button('retry', 'Try again')}<button class="link" data-a="newCode">Use a different code</button>`
+    : `${art('mascot', 'wow')}${say(`Finding ${code}…`)}`;
+}
+const free = () => CAST.map((_, i) => i).filter(i => !st.players.some(p => p.av === i && p.id !== me.pid));
+function joinScreen() {
+  const open = free();
+  if (!open.includes(draft.av)) draft.av = open[Math.floor(Math.random() * open.length)] ?? 0;
+  const full = !mine() && st.players.length >= MAX_PLAYERS;
+  if (full) return `${art('mascot', 'wow')}${say('The couch is full!')}`;
+  const arrow = (d, path) => `<button class="btn cream small" data-a="step" data-v="${d}" aria-label="${d < 0 ? 'Previous' : 'Next'} character"><svg viewBox="0 0 8 8" aria-hidden="true"><path d="${path}"/></svg></button>`;
+  return `<div class="pick">${arrow(-1, 'M5 0h2v8H5V7H4V6H3V5H2V3h1V2h1V1h1z')}${char(draft.av, draft.picked ? 'cheer' : 'idle', '')}${arrow(1, 'M3 0H1v8h2V7h1V6h1V5h1V3H5V2H4V1H3z')}</div>
+    ${say(animal(draft.av).name)}
+    <input class="field" id="nameIn" maxlength="14" placeholder="Your name" aria-label="Your name" autocomplete="off" spellcheck="false" enterkeyhint="done">
+    ${button('join', mine() ? 'Save' : 'I’m in!')}`;
+}
+function lobbyScreen(p) {
+  return `${title("YOU'RE IN!", 'teal')}${char(p.av, 'cheer')}${say(nameOf(p), 'gold')}${say('Watch the TV!')}
+    <button class="link" data-a="editMe">Change character</button>`;
+}
+function guessScreen(p) {
+  const guess = sent.guess ?? null, closed = leftMs() === 0, locked = guess !== null || st.answered.includes(me.pid);
+  if (locked && (!changing || closed)) return `${question()}${title('LOCKED IN', 'teal')}${char(p.av, 'hold')}
+    ${guess === null ? '' : say(fmtNum(guess, st.q.yr), 'gold huge')}${closed || guess === null ? '' : button('change', 'Change', 'cream small')}`;
+  if (closed) return `${question()}${title("TIME'S UP!", 'pink')}${char(p.av, 'sad')}`;
+  const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', ...(st.q.yr ? ['', '0', ''] : ['.', '0', '000'])];
+  return `${question()}<div class="show"><output id="typed"></output>
+      <button data-a="del" id="del" aria-label="Delete"><svg viewBox="0 0 12 10" aria-hidden="true"><path fill-rule="evenodd" d="M4 1h8v8H4V8H3V7H2V6H1V4h1V3h1V2h1zM6 3v1h1v2H6v1h1V6h2v1h1V6H9V4h1V3H9v1H7V3z"/></svg></button></div>
+    <div class="keys">${keys.map(k => k ? button('key', k, 'mine', `data-v="${k}" ${k === '.' ? 'aria-label="Decimal point"' : k === '000' ? 'aria-label="Three zeros"' : ''}`) : '<i></i>').join('')}</div>
+    ${button('lock', 'Lock it in!', '', 'id="lock"')}`;
+}
+function betScreen(p) {
+  const closed = leftMs() === 0, bet = sent.bet ?? st.bets?.[me.pid];
+  return `${question()}${title(closed ? 'BETS ARE IN' : 'YOUR BET?', 'white')}<div class="slots">${(st.slots ?? []).map(s => {
+    const on = bet === s.key, who = s.pids.map(P).filter(Boolean);
+    return button('bet', `<span>${s.value == null ? 'All too high' : fmtNum(s.value, st.q?.yr)}</span><span class="who">${who.map(o => char(o.av, 'idle', '')).join('')}${on ? `<cc-art kind="token" pick="${p.av}"></cc-art>` : ''}</span>`,
+      on ? '' : 'cream', `data-v="${esc(s.key)}" aria-pressed="${on}" ${closed ? 'disabled' : ''}`);
+  }).join('')}</div>`;
+}
+function resultScreen(p) {
+  const gain = st.res?.gains[me.pid] ?? 0, a = st.answer;
+  return `${st.tv === true || !a ? '' : say(`${a.ab ? 'About ' : ''}${fmtNum(a.a, a.yr)} ${a.u || ''}`, 'gold')}
+    ${gain ? title('+' + gain, 'gold', 'points pop') : ''}${char(p.av, gain ? 'cheer' : 'sad')}
+    ${say(gain > 1 ? 'Double win!' : gain ? 'You got it!' : ['Not this time!', 'So it goes!', 'Next one’s yours!'][st.round % 3])}`;
+}
+function placeScreen(p) {
+  const rank = 1 + st.players.filter(x => x.score > p.score).length, champ = st.phase === 'end' && rank === 1;
+  return `${title(champ ? 'CHAMPION!' : rank + (['', 'ST', 'ND', 'RD'][rank] ?? 'TH'), rank === 1 ? 'gold' : 'white', champ ? 'pop' : 'place pop')}
+    ${char(p.av, rank === 1 && p.score > 0 ? 'cheer' : 'idle')}${say(`${p.score} point${p.score === 1 ? '' : 's'}`)}`;
+}
+function awardScreen(p) {
+  const a = st.awards?.[me.pid] ?? { n: 'Good Sport', d: 'Brought the fun' };
+  return `${char(p.av, 'cheer')}${say(a.n, 'gold huge pop')}${say(a.d, 'small')}`;
+}
+
+function screen() {
+  if (code.length !== 4) return ['code', codeScreen()];
+  if (!st) return ['find' + lost, findScreen()];
+  const p = mine();
+  if (!p || editingMe) return ['join' + !!p, joinScreen()];
+  if (gone()) return ['gone', `${art('mascot', 'sleep')}${say(linkOk ? 'Waiting for the host…' : 'Reconnecting…')}`];
+  if (st.paused && st.phase !== 'lobby') return ['paused', `${art('mascot', 'sleep')}${title('PAUSED', 'white')}`];
+  switch (st.phase) {
+    case 'lobby': return ['lobby', lobbyScreen(p)];
+    case 'question': return ['question', guessScreen(p)];
+    case 'bet': return ['bet', betScreen(p)];
+    case 'reveal': return ['reveal', resultScreen(p)];
+    case 'scores': return ['scores', placeScreen(p)];
+    default: return ['end', st.endStage === 'awards' ? awardScreen(p) : placeScreen(p)];
+  }
+}
+
+/** Only redraws when something on this screen changed, so it never wipes a half-typed name or guess. */
+function render(force) {
+  const [key, html] = screen(), p = mine(), picking = key.startsWith('join');
+  backdrop(picking ? animal(draft.av).main : p ? animal(p.av).main : undefined);
+  if (force || html !== shown) {
+    const typing = document.activeElement?.id === 'nameIn', held = document.activeElement?.dataset?.v;
+    shown = html;
+    app.innerHTML = html;
+    app.classList.toggle('pad', !!$('.keys'));
+    const name = $('#nameIn');
+    if (name) name.value = draft.name;
+    if (typing) name?.focus();
+    else if (held) app.querySelector(`[data-v="${CSS.escape(held)}"]`)?.focus(); // keep keyboard users where they were
+    const text = [...app.querySelectorAll('cc-block,.say')].map(el => el.getAttribute('text') ?? el.textContent).join('. ');
+    if (text !== heard && !picking) $('#live').textContent = heard = text; // for screen readers
+  }
+  tick();
+}
+
+// ---- Number pad ----
+
+function paintTyped() {
+  const out = $('#typed');
+  if (!out) return;
+  const [whole, part] = typed.split('.');
+  out.textContent = !typed ? (st.q.yr ? 'What year?' : 'Your guess') : st.q.yr ? typed : fmtNum(Number(whole)) + (part === undefined ? '' : '.' + part);
+  out.className = typed ? '' : 'empty';
+  out.style.fontSize = Math.min(3.3, 34 / Math.max(1, out.textContent.length)) + 'rem';
+  $('#del').hidden = !typed;
+  $('#lock').disabled = value() === null;
+}
+const value = () => typed.endsWith('.') ? parseGuess(typed.slice(0, -1)) : parseGuess(typed);
+function press(k) {
+  let t = typed;
+  if (k === '.') { if (st.q.yr || t.includes('.')) return; t += t ? '.' : '0.'; }
+  else {
+    if (t === '0') t = '';
+    if (!t && k === '000') return;
+    t += k;
+    if (/\.\d{3}/.test(t)) return;
+  }
+  if (t.replace('.', '').length > (st.q.yr ? 4 : 13)) return;
+  typed = t; buzz(10); paintTyped();
+}
+
+let wasClosed = false;
+function tick() {
+  paintTyped();
+  const left = leftMs(), bar = $('#time'), closed = left === 0;
+  if (bar) { bar.firstChild.style.width = (st.total ? Math.min(100, left / st.total * 100) : 100) + '%'; bar.classList.toggle('low', left < 6000); }
+  if (closed !== wasClosed) { wasClosed = closed; render(); }
+}
+let wasGone = false;
+setInterval(() => { tick(); if (gone() !== wasGone) { wasGone = gone(); render(); } }, 200);
+
+// ---- Buttons ----
+
+const A = {
+  setCode() {
+    const v = cleanCode($('#codeIn').value);
+    if (v.length !== 4) return toast('Codes are 4 letters.');
+    code = v; history.replaceState(null, '', '?r=' + code); connect();
+  },
+  retry: connect,
+  newCode() { code = ''; tries++; room?.close(); room = null; st = null; history.replaceState(null, '', location.pathname); render(); },
+  step(d) { const open = free(), i = open.indexOf(draft.av); draft.av = open[(i + Number(d) + open.length) % open.length]; draft.picked = true; buzz(15); render(true); },
+  join() {
+    draft.name = ($('#nameIn').value || '').trim().slice(0, 14);
+    if (!draft.name) { toast('Type your name first.'); return $('#nameIn').focus(); }
+    Object.assign(me, { name: draft.name, av: draft.av, code });
+    saveMe(); editingMe = false; sendJoin(); buzz(30);
+    const p = mine(); // show it right away, until the host confirms
+    if (p) Object.assign(p, { name: me.name, av: me.av }); else st.players = [...st.players, { id: me.pid, name: me.name, av: me.av, score: 0 }];
+    document.activeElement?.blur();
+    render();
+  },
+  editMe() { draft = { name: mine().name, av: mine().av, picked: false }; editingMe = true; render(); },
+  key: press,
+  del() { typed = typed.slice(0, -1); buzz(10); paintTyped(); },
+  lock() {
+    const v = value();
+    if (v === null || leftMs() === 0) return;
+    sent.guess = v; saveSent(); changing = false;
+    sendGuess(); buzz(30); render();
+  },
+  change() { typed = ''; changing = true; render(); },
+  bet(key) {
+    if (leftMs() === 0) return;
+    sent.bet = key; saveSent();
+    sendBet(); buzz(30); render();
+  },
+};
+app.addEventListener('input', e => { if (e.target.id === 'nameIn') draft.name = e.target.value; });
+app.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && !b.disabled) A[b.dataset.a](b.dataset.v); });
+document.addEventListener('keydown', e => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.target.id === 'codeIn' || e.target.id === 'nameIn') { if (e.key === 'Enter') { e.preventDefault(); e.target.id === 'codeIn' ? A.setCode() : A.join(); } return; }
+  if (!$('.keys')) return;
+  if (/^[0-9.]$/.test(e.key)) press(e.key);
+  else if (e.key === 'Backspace') A.del();
+  else if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') A.lock();
+});
+
+// ---- Confetti on your own screen when you score ----
+
+function party() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const cv = $('#party'), c = cv.getContext('2d'), began = performance.now();
+  cv.hidden = false; cv.width = innerWidth; cv.height = innerHeight;
+  (function frame(now) {
+    const t = (now - began) / 1000;
+    c.clearRect(0, 0, cv.width, cv.height);
+    if (t > 4) { cv.hidden = true; return; }
+    c.save();
+    const s = cv.height / H;
+    c.translate((cv.width - W * Math.max(0.5, cv.width / W)) / 2, 0);
+    c.scale(Math.max(0.5, cv.width / W), s);
+    confetti(c, t, 110);
+    c.restore();
+    requestAnimationFrame(frame);
+  })(began);
+}
+
+keepAwake();
+if (code.length === 4) connect(); else render();
+</script>
+</body>
+</html>

@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1A0B33">
+<title>Couch Crowd</title>
+<meta name="description" content="Party games for the whole couch. The TV is the board, and your phone is the controller.">
+<meta property="og:title" content="Couch Crowd">
+<meta property="og:description" content="Party games for the whole couch. The TV is the board, and your phone is the controller.">
+<meta property="og:image" content="https://chris-mitton.com/couchcrowd/icon.png">
+<link rel="icon" href="/couchcrowd/icon.png">
+<link rel="apple-touch-icon" href="/couchcrowd/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit/kit.css">
+<style>
+#scene{position:fixed;inset:0;width:100%;height:100%}
+main{position:relative;min-height:100dvh;max-width:34rem;margin:0 auto;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:1.5rem;
+  padding:calc(env(safe-area-inset-top) + 1.6rem) 1.25rem calc(env(safe-area-inset-bottom) + 1.25rem)}
+h1{display:flex;flex-direction:column;align-items:center;gap:.4rem;width:100%}
+h1 cc-block{height:5.6rem}
+form,.game{display:flex;flex-direction:column;align-items:center;gap:.8rem;width:100%}
+.bottom{display:flex;flex-direction:column;gap:1.6rem;width:100%}
+.code{display:flex;gap:.8rem;width:100%}
+.code .field{flex:1;min-width:0;text-transform:uppercase;letter-spacing:.14em}
+.code .btn{width:8rem;flex:none}
+.game cc-block{height:3rem}
+/* On a big screen, hosting comes first. On a phone, joining does. */
+@media (min-width:60rem) and (min-height:36rem){
+  main{max-width:80rem;justify-content:flex-start;gap:2.4rem;padding-top:3vh}
+  h1{flex-direction:row;justify-content:center;gap:2rem}
+  h1 cc-block{height:min(9rem,14vh)}
+  .bottom{flex-direction:row-reverse;align-items:flex-start;justify-content:center;gap:5rem}
+  .bottom>*{width:24rem}
+}
+</style>
+</head>
+<body>
+<canvas id="scene" aria-hidden="true"></canvas>
+<main>
+  <h1><cc-block text="COUCH"></cc-block><cc-block text="CROWD"></cc-block></h1>
+  <div class="bottom">
+    <form id="join">
+      <label class="say" for="code">Got a code?</label>
+      <div class="code">
+        <input class="field" id="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD">
+        <button class="btn">Join</button>
+      </div>
+    </form>
+    <section class="game">
+      <cc-block text="BALLPARK" look="white" role="heading"></cc-block>
+      <a class="btn teal" href="ballpark/">Host on this screen</a>
+      <a class="link" href="ballpark/classic/">Play with sticky notes</a>
+    </section>
+  </div>
+</main>
+<script type="module">
+import * as E from './kit/motion.js';
+import { stand } from './kit/pixel.js';
+import { character } from './kit/cast.js';
+import * as P from './kit/props.js';
+import * as S from './kit/scenery.js';
+import { cleanCode } from './kit/room.js';
+import './kit/ui.js';
+
+const join = code => { location.href = 'join/?r=' + code; };
+const asked = cleanCode(new URLSearchParams(location.search).get('r'));
+if (asked.length === 4) location.replace('join/?r=' + asked);
+
+const input = document.querySelector('#code');
+document.querySelector('#join').addEventListener('submit', e => {
+  e.preventDefault();
+  const code = cleanCode(input.value);
+  input.setCustomValidity(code.length === 4 ? '' : 'Codes are 4 letters.');
+  if (input.reportValidity()) join(code);
+});
+input.addEventListener('input', () => input.setCustomValidity(''));
+
+// The same living sunset as the TV, with the mascot waiting on the couch.
+const form = document.querySelector('.bottom'), cv = document.querySelector('#scene'), ctx = cv.getContext('2d'), calm = matchMedia('(prefers-reduced-motion: reduce)');
+function draw() {
+  const t = Date.now() / 1000 % 10000, dpr = Math.min(devicePixelRatio || 1, 2), w = Math.round(innerWidth * dpr), h = Math.round(innerHeight * dpr);
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  const wide = w > h, scale = Math.max(w / S.W, (wide ? h : form.getBoundingClientRect().top * dpr - 12) / S.H); // on phones, the couch sits just above the form
+  ctx.fillStyle = '#4c1b54';
+  ctx.fillRect(0, 0, w, h);
+  ctx.save();
+  ctx.translate((w - S.W * scale) / 2, wide ? h - S.H * scale : 0);
+  ctx.scale(scale, scale);
+  S.sky(ctx, t, 0, [960, 640], 250);
+  const k = Math.min(wide ? 9 : 8, w / scale * 0.92 / P.couchWidth(3)), floor = 1030, seat = floor - P.SIT * k;
+  stand(ctx, P.couch(3), 960, floor, k);
+  [0, 9].forEach((av, i) => {
+    const hop = calm.matches ? 0 : E.hop(E.ramp((t + i * 1.7) % 3.8, 0, 0.45));
+    stand(ctx, character(av, hop > 0 ? 'happy' : t % 2.9 < 0.12 ? 'blink' : 'open', hop > 0 ? 'up' : 'rest'), 960 + (i ? 1 : -1) * P.SEAT * k, seat - hop * 60, k);
+  });
+  stand(ctx, P.mascot(t % 3.7 < 0.14 ? 'blink' : 'smile'), 960, seat, k, { angle: Math.sin(t * 1.5) * 0.03 });
+  ctx.restore();
+}
+let last = 0;
+(function loop(now) {
+  if (now - last > (calm.matches ? 1000 : 30)) { last = now; draw(); }
+  requestAnimationFrame(loop);
+})(1e9);
+addEventListener('resize', draw);
+</script>
+</body>
+</html>

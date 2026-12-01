@@ -1,34 +1,27 @@
-/* Ballpark shared data: avatars, categories, question bank (copied from v1; append-only). */
-const AV = [
-  {e:'🦊',n:'Fox',c:'#FF8A3D'}, {e:'🐸',n:'Frog',c:'#3DDC84'}, {e:'🦄',n:'Unicorn',c:'#B98CFF'},
-  {e:'🐙',n:'Octopus',c:'#FF5A76'}, {e:'🐳',n:'Whale',c:'#4DA3FF'}, {e:'🐝',n:'Bee',c:'#FFC93C'},
-  {e:'🦖',n:'Dino',c:'#2DD4BF'}, {e:'🐧',n:'Penguin',c:'#94A3B8'}, {e:'🦁',n:'Lion',c:'#F59E0B'},
-  {e:'🦩',n:'Flamingo',c:'#F472B6'}, {e:'🐢',n:'Turtle',c:'#A3E635'}, {e:'🦉',n:'Owl',c:'#C08457'},
-  {e:'🐼',n:'Panda',c:'#E2E8F0'}, {e:'🐞',n:'Ladybug',c:'#EF4444'}, {e:'🦈',n:'Shark',c:'#6366F1'}
-];
-
-const CATS = {
-  animals:   {e:'🐾',n:'Animals',c:'#34D399'},
-  body:      {e:'🫀',n:'Human Body',c:'#FB7185'},
-  space:     {e:'🪐',n:'Space',c:'#A78BFA'},
-  science:   {e:'🔬',n:'Science & Tech',c:'#22D3EE'},
-  earth:     {e:'🌎',n:'Places & Nature',c:'#2DD4BF'},
-  history:   {e:'🏛️',n:'History',c:'#F472B6'},
-  popculture:{e:'⭐',n:'Pop Culture',c:'#F9A8D4'},
-  movies:    {e:'🎬',n:'Movies & TV',c:'#F87171'},
-  music:     {e:'🎵',n:'Music',c:'#C084FC'},
-  games:     {e:'🎮',n:'Video Games & Toys',c:'#818CF8'},
-  sports:    {e:'🏈',n:'Sports',c:'#FB923C'},
-  food:      {e:'🍕',n:'Food & Drink',c:'#FACC15'},
-  records:   {e:'🏆',n:'World Records',c:'#FBBF24'},
-  brain:     {e:'🧮',n:'Brain Busters',c:'#FDBA74'},
-  everyday:  {e:'🧦',n:'Everyday Weirdness',c:'#A3E635'},
-  gospel:    {e:'📖',n:'Scriptures & Church History',c:'#60A5FA'},
-  when:      {e:'🕰️',n:'History',c:'#F472B6'}   // legacy key used by the offline bank
+/* Ballpark's genres and built-in questions (append-only). The app has a copy in ballpark.json.
+   Characters are in ../kit/cast.js. */
+export const CATS = {
+  animals:   {n:'Animals',c:'#34D399'},
+  body:      {n:'Human Body',c:'#FB7185'},
+  space:     {n:'Space',c:'#A78BFA'},
+  science:   {n:'Science & Tech',c:'#22D3EE'},
+  earth:     {n:'Places & Nature',c:'#2DD4BF'},
+  history:   {n:'History',c:'#F472B6'},
+  popculture:{n:'Pop Culture',c:'#F9A8D4'},
+  movies:    {n:'Movies & TV',c:'#F87171'},
+  music:     {n:'Music',c:'#C084FC'},
+  games:     {n:'Video Games & Toys',c:'#818CF8'},
+  sports:    {n:'Sports',c:'#FB923C'},
+  food:      {n:'Food & Drink',c:'#FACC15'},
+  records:   {n:'World Records',c:'#FBBF24'},
+  brain:     {n:'Brain Busters',c:'#FDBA74'},
+  everyday:  {n:'Everyday Weirdness',c:'#A3E635'},
+  gospel:    {n:'Scriptures & Church History',c:'#60A5FA'},
+  when:      {n:'History',c:'#F472B6'}   // legacy key used by the offline bank
 };
-const GENRE_KEYS = Object.keys(CATS).filter(k => k !== 'when');
+export const GENRE_KEYS = Object.keys(CATS).filter(k => k !== 'when');
 
-const QS = [
+export const QS = [
   // Animal Kingdom (13)
   {c:'animals',q:"How many hearts does an octopus have?",a:3,u:"hearts",f:"Two pump blood through the gills and one pumps it to the rest of the body. Its blood is blue, too."},
   {c:'animals',q:"Up to how many times per minute can a blue-throated hummingbird's heart beat?",a:1260,u:"beats per minute",f:"That's 21 beats every second. A resting human heart beats about 70 times a minute."},

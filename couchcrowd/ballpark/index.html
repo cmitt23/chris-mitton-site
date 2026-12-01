@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1A0B33">
+<title>Ballpark · Couch Crowd</title>
+<meta name="description" content="Guess the number. Bet on the closest. Put this on the TV, and everyone plays from their phone.">
+<meta property="og:title" content="Ballpark · Couch Crowd">
+<meta property="og:description" content="Guess the number. Bet on the closest. Put this on the TV, and everyone plays from their phone.">
+<meta property="og:image" content="https://chris-mitton.com/couchcrowd/icon.png">
+<link rel="icon" href="/couchcrowd/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../kit/kit.css">
+<style>
+html{font-size:clamp(16px,1.3vw,30px)}
+html,body{height:100%;overflow:hidden}
+#stage{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);font-size:calc(var(--u,1)*1px)}
+#tv{width:100%;height:100%}
+/* These sit on the stage and grow with it: 1em is one point of the 1920×1080 show. */
+#big{position:absolute;display:flex;justify-content:center;gap:24em;left:0;right:0}
+#big .btn{font-size:1em;width:auto;min-width:440em;min-height:0;padding:22em 40em calc(22em + var(--d));--d:16em;--notch:10em}
+#big .btn>span{font-size:64em;white-space:nowrap}
+#big.title{top:520em}#big.lobby{left:680em;right:80em;top:500em;flex-direction:column;align-items:center}#big.end{top:400em}
+#note{position:absolute;left:680em;right:80em;top:640em;text-align:center}
+#note .say{font-size:44em}
+/* Controls appear when the mouse moves or a key is pressed, then get out of the way. */
+#bar{position:fixed;left:50%;bottom:max(1rem,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:.4rem;width:max-content;max-width:96vw;transition:opacity .25s;z-index:5}
+.idle #bar:not(.stay):not(:focus-within){opacity:0;pointer-events:none}
+.idle{cursor:none}
+dialog{width:min(40rem,94vw);max-height:92dvh;margin:auto;padding:1.25rem;border:0;background:#3b1660;color:#fff;box-shadow:0 0 0 5px var(--ink);overflow:auto}
+dialog::backdrop{background:rgba(26,11,51,.75)}
+dialog h2{font:inherit}
+dialog cc-block{height:3rem;margin:0 auto 1rem}
+.rows{display:flex;flex-direction:column;gap:.7rem}
+.row{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}
+.row>b{flex:1 1 9rem;font-weight:800}
+.row cc-char{height:3rem}
+.row output{min-width:2.4rem;text-align:center;font-size:1.6rem}
+.chips{display:flex;flex-wrap:wrap;gap:.3rem}
+.btn.tiny{min-height:2.75rem;min-width:2.75rem;font-size:1.1rem;--d:5px;width:auto;padding:.25rem .7rem calc(.25rem + var(--d))}
+.btn.on{--c:var(--gold);--side:#9a7a3a}.btn.tiny:not(.on):not(.pink):not(.teal){--c:#b9a6cc;--side:#6d5a85}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
+.hint{font-size:1.05rem;color:#e9dcff}
+</style>
+</head>
+<body>
+<h1 class="sr">Ballpark</h1>
+<main id="stage"><canvas id="tv" aria-hidden="true"></canvas><div id="big"></div><div id="note"></div></main>
+<div id="live" class="sr" role="status"></div>
+<nav id="bar" aria-label="Host controls"></nav>
+<dialog id="menu"></dialog>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.5.2/qrcode.js"></script>
+<script type="module">
+import { SB_URL, SB_KEY, openRoom, newId, newCode, esc, store, keepAwake, MAX_PLAYERS } from '../kit/room.js';
+import { W, H } from '../kit/scenery.js';
+import { loadWords } from '../kit/words.js';
+import { Sound } from '../kit/sound.js';
+import { ShowLog, AWARD_SECONDS, nameOf } from '../kit/crowd.js';
+import '../kit/ui.js';
+import { Game, defaultSettings, isLibrary } from './game.js';
+import { BallparkShow } from './show.js';
+import { CATS, GENRE_KEYS, QS } from './data.js';
+import { fmtNum } from './rules.js';
+
+const $ = s => document.querySelector(s), disk = store();
+const KEY = 'couchcrowd-ballpark-v1', SEEN_KEY = 'ballpark-live-seen';
+// For testing on this computer only: built-in questions, and never contacts the question server.
+const DEMO = ['localhost', '127.0.0.1'].includes(location.hostname) && new URLSearchParams(location.search).has('demo');
+
+// ---- Saved between visits ----
+
+const saved = disk.get(KEY) || (() => { // keep the host ID from the old page, so questions don't start repeating
+  const old = disk.get('ballpark-live-host-v1');
+  return { hostId: old?.hostId, settings: old?.settings, muted: old?.muted };
+})();
+const me = { hostId: saved.hostId || newId(), settings: { ...defaultSettings(), ...saved.settings }, muted: !!saved.muted, music: saved.music !== false };
+me.settings.genres = me.settings.genres.filter(k => GENRE_KEYS.includes(k));
+let game = null, saveDue = null;
+function save() {
+  if (game) me.settings = game.settings;
+  saveDue = null;
+  disk.set(KEY, { ...me, game });
+}
+addEventListener('pagehide', save);
+
+// ---- The show ----
+
+const cv = $('#tv'), ctx = cv.getContext('2d', { alpha: false }), log = new ShowLog(), show = new BallparkShow(log), sounds = new Sound();
+sounds.muted = me.muted;
+function fit() {
+  const u = Math.min(innerWidth / W, innerHeight / H), stage = $('#stage');
+  stage.style.width = W * u + 'px'; stage.style.height = H * u + 'px';
+  stage.style.setProperty('--u', u);
+  const px = Math.min(1, u * Math.min(devicePixelRatio || 1, 2));
+  cv.width = Math.round(W * px); cv.height = Math.round(H * px);
+}
+addEventListener('resize', fit);
+function frame() {
+  const now = Date.now();
+  if (game?.tick(now)) changed();
+  ctx.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0);
+  ctx.globalAlpha = 1;
+  try { show.frame(ctx, game, now, linkOk); } catch (e) { console.error(e); }
+  if (awaitingEnd()) paint();
+}
+
+// ---- Room ----
+
+let room = null, linkOk = false, pushDue = null, lastPush = 0;
+function connect() {
+  room?.close();
+  const here = game.code;
+  linkOk = false;
+  room = openRoom(here, {
+    presenceKey: 'host-' + me.hostId, presenceMeta: { role: 'host' },
+    onMsg: m => { if (!game || game.code !== here || !m) return; if (m.t === 'hello') push(); else { game.receive(m); changed(); } },
+    onPresence: people => {
+      if (!game || game.code !== here) return;
+      game.online = new Set(Object.keys(people).filter(k => people[k].some(x => x.role === 'player')));
+      // If another host already has this code, pick a new one before anyone joins.
+      if (game.phase === 'lobby' && !game.players.length && Object.keys(people).some(k => k.startsWith('host-') && k !== 'host-' + me.hostId)) { game.code = newCode(); connect(); }
+      changed();
+    },
+    onStatus: s => { if (game?.code !== here) return; linkOk = s === 'SUBSCRIBED'; if (linkOk) push(); },
+  });
+}
+/** Waits a moment so a burst of changes goes out as one message. A waiting message is never restarted. */
+function push() {
+  pushDue ??= setTimeout(() => {
+    pushDue = null;
+    if (!game || !room) return;
+    lastPush = Date.now();
+    room.send(game.publicState());
+    saveDue ??= setTimeout(save, 500); // phones ignore older message numbers, so the latest one has to be saved
+  }, 60);
+}
+setInterval(() => { if (game && Date.now() - lastPush > 3900) push(); }, 1000);
+
+/** Call after every change: plays sounds, tells the phones, saves, and updates the controls. */
+let lastKey = '';
+function changed() {
+  for (const e of game?.effects.splice(0) ?? []) {
+    if (e.sound) sounds.play(e.sound);
+    if (e.hop) sounds.hop(e.hop);
+    if (e.notice) room?.send({ t: 'notice', ...e.notice });
+    if (e.played) api({ action: 'played', ...e.played });
+  }
+  log.observe(game);
+  const key = game ? game.phase + game.pos + game.endStage : '';
+  if (key !== lastKey) { lastKey = key; topUpSoon(600); announce(); }
+  sounds.music(!game || me.muted || !me.music || game.paused || game.phase === 'reveal' ? null : game.timed ? 'thinking' : 'party');
+  push();
+  saveDue ??= setTimeout(save, 500);
+  paint();
+}
+function announce() { // for screen readers, since the show is a picture
+  const q = game?.round?.q;
+  $('#live').textContent = !game ? '' : game.phase === 'lobby' ? `Room code ${game.code.split('').join(' ')}` : game.phase === 'question' ? q.q
+    : game.phase === 'bet' ? 'Place your bets' : game.phase === 'scores' ? `The answer was ${fmtNum(q.a, q.yr)} ${q.u || ''}. Scores: ${game.ranked.map(p => `${nameOf(p)} ${p.score}`).join(', ')}`
+    : game.phase === 'end' ? `${game.ranked[0] ? nameOf(game.ranked[0]) : ''} finished first` : '';
+}
+
+function openGame(g) {
+  game = g;
+  game.backup = builtIn;
+  Object.assign(lib, { fails: 0, limited: false, error: null });
+  game.autoTarget();
+  connect();
+  changed();
+}
+function hostNew() { openGame(new Game({ settings: { ...me.settings, targetTouched: false } })); }
+function closeRoom() {
+  const old = room;
+  old?.send({ t: 'closed' });
+  setTimeout(() => old?.close(), 400);
+  me.settings = game.settings;
+  game = null; room = null; inviting = pausedToInvite = false;
+  log.setInviting(false);
+  changed(); save();
+}
+
+// ---- Questions: the library first, then new AI questions, then the built-in ones ----
+
+const lib = { busy: 0, made: 0, fails: 0, limited: false, error: null, loading: false };
+/** Never throws. Returns {error} if something goes wrong. */
+async function api(body, timeout = 180000) {
+  if (DEMO) return { error: 'Using built-in questions (demo).' };
+  const stop = new AbortController(), timer = setTimeout(() => stop.abort(), timeout);
+  try {
+    const r = await fetch(SB_URL + '/functions/v1/ballpark', { method: 'POST', signal: stop.signal,
+      headers: { 'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY }, body: JSON.stringify({ ...body, hostId: me.hostId }) });
+    const j = await r.json().catch(() => ({}));
+    return r.ok ? j : { error: j.error || 'Server error ' + r.status, limited: !!j.limited };
+  } catch (e) { return { error: 'Can’t reach the question server.' }; } finally { clearTimeout(timer); }
+}
+let topUpDue = null;
+function topUpSoon(ms) { clearTimeout(topUpDue); topUpDue = setTimeout(topUp, ms); }
+async function topUp() {
+  const g = game;
+  if (!g || lib.loading || !g.settings.genres.length) return paint();
+  if (g.queue.length < g.wantedQueue) {
+    lib.loading = true; paint();
+    const asked = g.settings.genres.join();
+    const r = await api({ action: 'pick', genres: g.settings.genres, count: g.wantedQueue - g.queue.length, exclude: [...g.queue.map(q => q.id), ...g.usedIds].filter(isLibrary) }, 20000);
+    lib.loading = false;
+    if (g !== game) return topUpSoon(0);
+    if (r.questions) { g.enqueue(r.questions); lib.error = null; } else lib.error = r.error;
+    if (asked !== g.settings.genres.join()) return topUpSoon(0);
+  }
+  const gap = g.wantedQueue - g.queue.length - lib.busy * 4;
+  if (!DEMO && g.settings.ai && gap > 0 && !lib.limited && lib.fails < 3) for (let i = Math.min(Math.ceil(gap / 4), 3 - lib.busy); i > 0; i--) write(g);
+  saveDue ??= setTimeout(save, 500);
+  paint();
+}
+/** Has Claude write new questions for the genres with the fewest waiting. This costs money. */
+async function write(g) {
+  lib.busy++;
+  const waiting = k => g.queue.filter(q => q.c === k).length;
+  const genres = g.settings.genres.map(k => [waiting(k) + Math.random() * 0.9, k]).sort((a, b) => a[0] - b[0]).map(x => x[1]).slice(0, Math.random() < 0.5 ? 2 : 1);
+  const r = await api({ action: 'generate', genres, count: 4 });
+  lib.busy--;
+  if (r.error) { lib.error = r.error; if (r.limited) lib.limited = true; else lib.fails++; }
+  else { lib.error = null; lib.made += r.questions.length; if (!r.questions.length) lib.fails++; if (g === game) g.enqueue(r.questions); }
+  paint(); topUpSoon(300);
+}
+const BUILT_IN_FROM = Date.parse('2026-12-10T00:00:00-07:00'); // the original 70 are resting until then
+/** The built-in questions, if the question server can't be reached. */
+function builtIn() {
+  if (!DEMO && Date.now() < BUILT_IN_FROM) return null;
+  const genre = c => c === 'when' ? 'history' : c, seen = disk.get(SEEN_KEY) || [];
+  const pool = QS.map((q, i) => ({ q, i })).filter(({ q }) => game.settings.genres.includes(genre(q.c)) && !game.usedTexts.includes(q.q));
+  const fresh = pool.filter(x => !seen.includes(x.i)), from = fresh.length ? fresh : pool;
+  if (!from.length) return null;
+  const { q, i } = from[Math.floor(Math.random() * from.length)];
+  disk.set(SEEN_KEY, seen.length + 1 >= QS.length ? [i] : [...new Set([...seen, i])]);
+  return { id: 'local-' + i, c: genre(q.c), q: q.q, a: q.a, u: q.u, ab: !!q.ab, yr: !!q.yr, f: q.f, src: '' };
+}
+const hasQuestions = () => game.queue.length > 0 || DEMO || Date.now() >= BUILT_IN_FROM;
+
+// ---- Controls ----
+
+let inviting = false, pausedToInvite = false, page = null, sure = null;
+/** Shows the giant join screen, and pauses the game while it's up. */
+function invite(on) {
+  inviting = on;
+  log.setInviting(on);
+  if (on && !game.paused) { pausedToInvite = true; game.setPaused(true); }
+  else if (!on && pausedToInvite) { pausedToInvite = false; game.setPaused(false); }
+}
+const awaitingEnd = () => game?.phase === 'end' && game.endStage === 'awards' && $('#big').className !== 'end' && game.phaseTime() > game.players.length * AWARD_SECONDS + 1.2;
+const btn = (action, text, cls = '', v = '', more = '') => `<button class="btn ${cls}" data-a="${action}" data-v="${esc(v)}" ${more}>${text}</button>`;
+/** Two taps for anything that ends the game. */
+const sureBtn = (action, text) => btn(sure === action ? action : 'sure', sure === action ? 'Tap again to confirm' : text, 'pink small', action);
+
+const painted = {};
+function put(id, html) { // only touches the page when something changed, so buttons don't lose focus or clicks
+  if (painted[id] === html) return;
+  const el = $(id), at = el.contains(document.activeElement) ? document.activeElement.dataset : null;
+  painted[id] = el.innerHTML = html;
+  if (at?.a) (el.querySelector(`[data-a="${at.a}"][data-v="${CSS.escape(at.v ?? '')}"]`) ?? el.querySelector('button'))?.focus();
+}
+
+function paint() {
+  const g = game, playing = g && g.phase !== 'lobby';
+  let big = '', where = '', note = '';
+  if (!g) { where = 'title'; big = btn('host', '<span>Play</span>', 'teal'); }
+  else if (g.phase === 'lobby') {
+    where = 'lobby';
+    const why = !g.settings.genres.length ? 'Pick a genre in Settings' : !hasQuestions() && (lib.loading || lib.busy) ? 'Getting questions…' : !hasQuestions() ? 'Try again' : !g.canStart ? 'Waiting for players…' : '';
+    big = why === 'Try again' ? btn('retry', '<span>Try again</span>', 'pink') : btn('next', `<span>${why || 'Start!'}</span>`, '', '', why ? 'disabled' : '');
+    if (why === 'Try again') note = `<div class="say gold">${esc(lib.error || 'No questions are ready.')}</div>`;
+  } else if (g.phase === 'end' && g.endStage === 'awards' && g.phaseTime() > g.players.length * AWARD_SECONDS + 1.2) {
+    where = 'end';
+    big = btn('next', `<span>${hasQuestions() ? 'Play again!' : 'Getting questions…'}</span>`, '', '', g.canStart && hasQuestions() ? '' : 'disabled');
+  }
+  if ($('#big').className !== where) $('#big').className = where;
+  put('#big', page || inviting ? '' : big);
+  put('#note', note);
+
+  const label = !playing ? '' : g.phase === 'question' ? 'Lock guesses' : g.phase === 'bet' ? 'Show the answer' : g.phase === 'reveal' && !g.revealed ? 'Skip to the answer'
+    : g.phase === 'scores' && g.winner ? 'Crown the champ!' : g.phase === 'end' && g.endStage === 'podium' ? 'Awards' : where === 'end' || g.phase === 'end' ? '' : 'Next';
+  put('#bar', (!g ? `<a class="btn cream small" href="../">All games</a>` : [
+    inviting ? btn('invite', 'Back to the game', 'small') : label && btn('next', label, 'small'),
+    playing && !inviting && btn('pause', g.paused ? 'Resume' : 'Pause', 'teal small'),
+    playing && !inviting && btn('invite', 'Invite', 'cream small'),
+    btn('open', 'Settings', 'cream small', 'settings'), btn('open', 'Players', 'cream small', 'players'), btn('open', 'More', 'cream small', 'more'),
+  ].filter(Boolean).join('')) + btn('full', 'Full screen', 'cream small'));
+  // Keep the controls up whenever the game is waiting for the host.
+  $('#bar').classList.toggle('stay', !!g && (g.paused || (playing && !g.autoAt && !g.settings.auto && !g.timed)));
+  if (page) paintMenu();
+}
+
+function paintMenu() {
+  if (!game) return closeMenu();
+  const g = game, s = g.settings;
+  const chips = (key, list) => `<div class="chips" role="group">${list.map(n => btn('set', n ? n + 's' : 'Off', 'tiny ' + (s[key] === n ? 'on' : ''), key + ':' + n, `aria-pressed="${s[key] === n}"`)).join('')}</div>`;
+  const toggle = (key, name, hint) => `<div class="row"><b>${name}<div class="hint">${hint}</div></b>${btn('toggle', s[key] ? 'On' : 'Off', 'tiny ' + (s[key] ? 'on' : ''), key, `aria-pressed="${s[key]}" aria-label="${name}"`)}</div>`;
+  const body = {
+    settings: () => `<div class="rows">
+      <div class="row"><b>Genres</b>${btn('genres', 'All', 'tiny', 'all')}${btn('genres', 'None', 'tiny', 'none')}</div>
+      <div class="chips">${GENRE_KEYS.map(k => btn('genre', esc(CATS[k].n), 'tiny ' + (s.genres.includes(k) ? 'on' : ''), k, `aria-pressed="${s.genres.includes(k)}"`)).join('')}</div>
+      <div class="hint">${g.queue.length} question${g.queue.length === 1 ? '' : 's'} ready${lib.busy ? `. Claude is writing ${lib.busy * 4} more…` : ''}${lib.made ? `. ${lib.made} new so far` : ''}${lib.error ? `. ${esc(lib.error)}` : ''}</div>
+      <div class="row"><b>Time to guess</b>${chips('timer', [20, 30, 45, 60, 90, 0])}</div>
+      <div class="row"><b>Time to bet</b>${chips('betTimer', [15, 20, 30, 45, 0])}</div>
+      <div class="row"><b>Points to win<div class="hint">About ${g.estimate.minutes} minutes</div></b>${btn('target', '−', 'tiny', -1, 'aria-label="Fewer points"')}<output>${s.target}</output>${btn('target', '+', 'tiny', 1, 'aria-label="More points"')}</div>
+      ${toggle('auto', 'Hands-free', 'Moves to the scores and next question by itself')}
+      ${toggle('noOver', 'Going over loses', 'The closest guess without going over wins')}
+      ${toggle('bonus', 'Double points', 'Every fifth round counts twice')}
+      ${toggle('ai', 'New AI questions', 'Claude writes more when the library runs low')}
+      ${g.phase === 'lobby' ? '' : '<div class="hint">New timers start next round.</div>'}</div>`,
+    players: () => `<div class="rows">${g.players.map(p => `<div class="row"><cc-char av="${p.av}" mood="${g.isOnline(p.id) ? 'idle' : 'sleep'}"></cc-char><b>${esc(nameOf(p))}</b>
+        ${g.phase === 'lobby' || (g.phase === 'reveal' && !g.revealed) ? '' : `${btn('score', '−', 'tiny', p.id + ':-1', `aria-label="Take a point from ${esc(nameOf(p))}"`)}<output>${p.score}</output>${btn('score', '+', 'tiny', p.id + ':1', `aria-label="Give ${esc(nameOf(p))} a point"`)}`}
+        ${sure === 'kick' + p.id ? btn('kick', 'Tap again', 'pink tiny', p.id) : btn('sure', 'Remove', 'pink tiny', 'kick' + p.id)}</div>`).join('') || '<div class="say small">Nobody’s here yet!</div>'}
+      <div class="hint">${g.players.length} of ${MAX_PLAYERS} spots taken</div></div>`,
+    more: () => `<div class="rows">
+      ${g.timed && g.round.ends ? `<div class="pair">${btn('time', 'Add 10 seconds', 'teal small', 10)}${btn('time', 'Take away 10', 'teal small', -10)}</div>` : ''}
+      ${g.timed ? btn('skip', 'Skip this question', 'cream small') : ''}
+      <div class="pair">${btn('music', me.music ? 'Music on' : 'Music off', 'small ' + (me.music ? '' : 'cream'))}${btn('mute', me.muted ? 'Sound off' : 'Sound on', 'small ' + (me.muted ? 'cream' : ''))}</div>
+      ${g.round && isLibrary(g.round.q.id) && (g.phase === 'scores' || (g.phase === 'reveal' && g.revealed)) ? (g.round.flagged ? '<div class="hint">Question removed.</div>' : sureBtn('flag', 'Remove this question for everyone')) : ''}
+      ${g.phase === 'lobby' ? '' : sureBtn('lobby', 'End game, back to lobby')}${sureBtn('close', 'Close room')}
+      <div class="hint">Keyboard: Space for next, P to pause, I to invite, F for full screen</div></div>`,
+  }[page]();
+  put('#menu', `<h2><cc-block text="${page}" look="white"></cc-block></h2>${body}<div style="height:1rem"></div>${btn('done', 'Done')}`);
+  if (!$('#menu').open) $('#menu').showModal();
+}
+function closeMenu() { page = sure = null; if ($('#menu').open) $('#menu').close(); painted['#menu'] = undefined; }
+$('#menu').addEventListener('close', () => { page = sure = null; paint(); });
+$('#menu').addEventListener('click', e => { if (e.target === e.currentTarget) closeMenu(); });
+
+function fullScreen() { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); } catch (e) {} }
+const genresChanged = list => { lib.fails = 0; game.setGenres(list); topUpSoon(700); };
+const A = {
+  host: hostNew,
+  next: () => { if (inviting) invite(false); game.primary(); },
+  retry: () => { Object.assign(lib, { error: null, fails: 0, limited: false }); topUp(); },
+  pause: () => { if (inviting) return invite(false); pausedToInvite = false; game.setPaused(!game.paused); },
+  invite: () => { if (game.phase !== 'lobby') invite(!inviting); },
+  full: fullScreen,
+  open: v => { page = v; sure = null; },
+  done: closeMenu,
+  sure: v => { sure = v; },
+  set: v => { const [k, n] = v.split(':'); game.settings[k] = Number(n); },
+  toggle: k => { if (k === 'auto') game.setHandsFree(!game.settings.auto); else game.settings[k] = !game.settings[k]; if (k === 'ai') { Object.assign(lib, { fails: 0, error: null }); topUpSoon(300); } },
+  genre: k => genresChanged(game.settings.genres.includes(k) ? game.settings.genres.filter(x => x !== k) : [...game.settings.genres, k]),
+  genres: v => genresChanged(v === 'all' ? GENRE_KEYS.slice() : []),
+  target: d => { game.changeTarget(Number(d)); topUpSoon(700); },
+  score: v => { const [id, d] = v.split(':'); game.adjustScore(id, Number(d)); },
+  kick: id => { game.kick(id); sure = null; },
+  time: d => { game.addTime(Number(d)); closeMenu(); },
+  skip: () => { game.skip(); closeMenu(); },
+  music: () => { me.music = !me.music; },
+  mute: () => { me.muted = sounds.muted = !me.muted; },
+  flag: async () => {
+    const r = game.round; sure = null;
+    const done = await api({ action: 'flag', questionId: r.q.id, reason: 'flagged by host' });
+    if (done.error) lib.error = done.error; else r.flagged = true;
+    changed();
+  },
+  lobby: () => { invite(false); game.backToLobby(); closeMenu(); },
+  close: () => { closeMenu(); closeRoom(); },
+};
+document.addEventListener('click', e => {
+  sounds.unlock();
+  const b = e.target.closest('[data-a]');
+  if (!b || b.disabled) return;
+  A[b.dataset.a](b.dataset.v);
+  changed();
+  if (e.detail > 0 && document.activeElement === b) b.blur(); // so Space doesn't press it again
+});
+document.addEventListener('keydown', e => {
+  sounds.unlock(); wake();
+  if (e.metaKey || e.ctrlKey || e.altKey || e.repeat || $('#menu').open) return;
+  const key = e.key.toLowerCase(), onButton = e.target.closest('button,a');
+  if (key === 'f') return fullScreen();
+  if (game && key === 'p') A.pause();
+  else if (game && key === 'i') A.invite();
+  else if ([' ', 'enter', 'arrowright', 'pagedown'].includes(key) && !((key === ' ' || key === 'enter') && onButton)) {
+    e.preventDefault();
+    if (!game) hostNew();
+    else if (inviting) invite(false);
+    else if (game.paused) A.pause();
+    else if (!['lobby', 'end'].includes(game.phase) || game.endStage === 'podium' && game.phase === 'end' || (game.canStart && hasQuestions() && $('#big button:not(:disabled)'))) game.primary();
+    else return;
+  } else return;
+  changed();
+});
+
+let idle = null;
+function wake() { document.body.classList.remove('idle'); clearTimeout(idle); idle = setTimeout(() => document.body.classList.add('idle'), 3000); }
+for (const ev of ['mousemove', 'pointerdown', 'focusin']) document.addEventListener(ev, wake, { passive: true });
+
+// ---- Start ----
+
+fit(); wake(); keepAwake();
+await loadWords();
+if (saved.game?.code && saved.game.players) { // pick up where we left off after a refresh
+  const g = new Game(saved.game);
+  if (['lobby', 'end'].includes(g.phase)) g.queue = []; // the library decides what's still OK to ask
+  openGame(g);
+} else changed();
+(function loop() { if (document.visibilityState === 'visible') frame(); requestAnimationFrame(loop); })();
+// Browsers stop drawing hidden pages, but the game still has to run for everyone's phones.
+setInterval(() => { if (document.visibilityState !== 'visible' && game?.tick()) changed(); }, 250);
+</script>
+</body>
+</html>
