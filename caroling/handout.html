@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Christmas Caroling · Handout</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,500&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+@page{size:letter;margin:0.5in 0.55in}
+*{margin:0;padding:0;box-sizing:border-box}
+html{background:#fff;color:#1b1b1b;font-family:Inter,system-ui,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{max-width:7.4in;margin:0 auto}
+@media screen{body{padding:0.5in 0}}
+
+.top{display:grid;grid-template-columns:1fr auto;gap:22px;align-items:center;padding-bottom:12px;border-bottom:2px solid #B8892B}
+.eyebrow{font-size:8.5pt;font-weight:700;letter-spacing:2.5px;text-transform:uppercase;color:#9A6F1C}
+h1{font-family:"Cormorant Garamond",Georgia,serif;font-weight:700;font-size:32pt;line-height:1;margin:3px 0 7px}
+.q{font-family:"Cormorant Garamond",Georgia,serif;font-style:italic;font-weight:500;font-size:12pt;line-height:1.3;color:#333;max-width:4.9in}
+.q cite{font-family:Inter,system-ui,sans-serif;font-style:normal;font-weight:700;font-size:7.5pt;letter-spacing:1.5px;text-transform:uppercase;color:#9A6F1C;margin-left:4px;white-space:nowrap}
+.qr{text-align:center;font-size:7.5pt;line-height:1.3;color:#444;white-space:nowrap}
+.qr img{width:1.05in;height:1.05in;display:block;margin:0 auto 4px}
+.qr b{display:block;color:#1b1b1b;font-size:8pt}
+
+.order{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:8.5pt;color:#444;padding:8px 0 4px}
+.order span b{color:#9A6F1C;margin-right:3px}
+
+.songs{column-count:2;column-gap:0.38in;column-rule:1px solid #e3d9c4;margin-top:8px}
+.song{padding:8px 0 4px}
+.song .head{break-inside:avoid;break-after:avoid}
+.song .num{font-size:7.5pt;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#9A6F1C}
+h2{font-family:"Cormorant Garamond",Georgia,serif;font-weight:700;font-size:18pt;line-height:1.05;margin:1px 0 6px}
+.v{display:grid;grid-template-columns:13px 1fr;gap:0 4px;margin-bottom:6px;break-inside:avoid}
+.v .n{font-size:8pt;font-weight:700;color:#9A6F1C;padding-top:1.5px}
+.v p{font-size:11pt;line-height:1.34}
+.ref{margin:0 0 7px 17px;padding-left:8px;border-left:2px solid #B8892B;break-inside:avoid}
+.ref .lbl{font-size:6.5pt;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#777}
+.ref p{font-size:11pt;line-height:1.34;font-style:italic}
+.ref.first{margin:0 0 7px 0}
+.foot{margin-top:10px;padding-top:7px;border-top:1px solid #e3d9c4;text-align:center;font-size:8pt;color:#666}
+</style>
+</head>
+<body>
+<div class="top">
+  <div>
+    <div class="eyebrow">Youth Christmas Caroling</div>
+    <h1>Christmas Caroling</h1>
+    <p class="q" id="scripture"></p>
+  </div>
+  <div class="qr"><img src="qr.svg" alt="QR code to chris-mitton.com/caroling"><b>Words on your phone</b>chris-mitton.com/caroling</div>
+</div>
+<div class="order" id="order"></div>
+<div class="songs" id="songs"></div>
+<div class="foot">Merry Christmas! ✦ Chorus is sung after every verse.</div>
+
+<script src="songs.js"></script>
+<script>
+const D = window.CAROLING;
+const esc = s => s.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const lines = a => a.map(esc).join('<br>');
+document.getElementById('scripture').innerHTML = `“${esc(D.scripture.text)}”<cite>${esc(D.scripture.ref)}</cite>`;
+document.getElementById('order').innerHTML = D.songs.map((s, i) => `<span><b>${i + 1}</b>${esc(s.title)}</span>`).join('');
+// On paper the chorus is printed once (after verse 1) to save space.
+document.getElementById('songs').innerHTML = D.songs.map((s, i) => {
+  const verses = s.verses.map((v, j) => {
+    const ref = (s.refrain && j === 0 && !s.refrainFirst) ? `<div class="ref"><div class="lbl">Chorus</div><p>${lines(s.refrain)}</p></div>` : '';
+    return `<div class="v"><span class="n">${j + 1}</span><p>${lines(v)}</p></div>${ref}`;
+  }).join('');
+  const first = s.refrainFirst ? `<div class="ref first"><div class="lbl">Chorus · sing first</div><p>${lines(s.refrain)}</p></div>` : '';
+  return `<div class="song"><div class="head"><div class="num">Song ${i + 1}</div><h2>${esc(s.title)}</h2>${first}</div>${verses}</div>`;
+}).join('');
+</script>
+</body>
+</html>
