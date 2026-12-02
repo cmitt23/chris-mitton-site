@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="/couchcrowd/icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../kit/kit.css">
 <style>
 html{background:var(--ink) var(--backdrop) fixed}
@@ -49,6 +49,42 @@ body{overscroll-behavior:none}
 .pop{animation:pop .4s cubic-bezier(.3,1.6,.5,1)}
 @keyframes pop{from{transform:scale(.2)}}
 /* Sideways, the number pad sits next to the guess. */
+/* Bippity: soft twilight and big, friendly cards. */
+html.fairy{background:linear-gradient(#1f174a,#42307f) fixed}
+#app.cards{gap:.7rem;padding-top:calc(env(safe-area-inset-top) + .6rem)}
+.bstatus{text-align:center;min-height:4.2rem;display:flex;flex-direction:column;justify-content:center;width:100%}
+.btitle,.bsub,.bfoot,.bpiles span{font-family:ui-rounded,"SF Pro Rounded","Nunito",var(--font);letter-spacing:0}
+.btitle{font-size:1.9rem;font-weight:900;line-height:1.05}
+.btitle.gold,.bpiles .gold{color:#FFD96B}
+.bsub{font-size:1.05rem;font-weight:700;opacity:.85;margin-top:.2rem}
+.bpiles{display:flex;align-items:flex-end;justify-content:center;gap:1rem;width:100%}
+.bpiles>div{display:flex;flex-direction:column;align-items:center;gap:.35rem}
+.bpiles span{font-size:1rem;font-weight:800;opacity:.75}
+.bpiles .bcard{width:min(5.4rem,21vw)}
+.bpiles .held .bcard{width:min(6rem,23vw)}
+.bgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:.5rem;width:100%;max-width:min(26rem,calc((100dvh - 19rem) * .95))}
+.bcard{display:block;width:100%;aspect-ratio:5/7;padding:0;background:none;border-radius:9%;cursor:pointer;position:relative;transition:transform .15s,opacity .2s;touch-action:manipulation}
+.bcard img{display:block;width:100%;height:100%;filter:drop-shadow(0 .2rem .25rem rgba(0,0,0,.35));pointer-events:none;user-select:none;-webkit-user-select:none}
+.bcard:disabled{cursor:default}
+.bcard.lit img{filter:drop-shadow(0 0 .45rem #FFD96B) drop-shadow(0 0 .2rem #FFD96B)}
+.bcard.lit{animation:bob 1.6s ease-in-out infinite}
+.bcard.dim{opacity:.55}
+.bcard:active:not(:disabled){transform:scale(.94)}
+.bcard.gone{border:2px dashed rgba(255,255,255,.2);cursor:default}
+.bcard.flipin img{animation:flipin .4s ease-out}
+.bcard.swapin img{animation:swapin .4s cubic-bezier(.3,1.5,.5,1)}
+.bcard.poof{animation:poof .6s ease-out}
+@keyframes bob{50%{transform:translateY(-3px)}}
+@keyframes flipin{from{transform:scaleX(0)}}
+@keyframes swapin{from{transform:translateY(-30%) scale(.6);opacity:.3}}
+@keyframes poof{from{background:radial-gradient(#fff6b3,transparent 70%)}}
+.fbtn{min-height:2.6rem;padding:0 .9rem;border-radius:.8rem;background:#FF9EAE;color:var(--ink);font:900 1.1rem ui-rounded,"SF Pro Rounded","Nunito",var(--font);cursor:pointer;box-shadow:inset 0 0 0 2px rgba(255,255,255,.5)}
+.bfoot{display:flex;justify-content:space-between;width:100%;max-width:26rem;font-size:1.05rem;font-weight:800;opacity:.8}
+@media (orientation:landscape) and (max-height:34rem){
+  #app.cards{display:grid;grid-template-columns:auto 1fr;max-width:60rem;align-content:center;column-gap:1.5rem;row-gap:.6rem}
+  #app.cards .bgrid{grid-column:2;grid-row:1/span 4;max-width:calc((100dvh - 2rem) * .95)}
+  #app.cards>:not(.bgrid){grid-column:1}
+}
 @media (orientation:landscape) and (max-height:34rem){
   #app{max-width:56rem}
   #app.pad{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:min-content;align-content:center;min-height:0;column-gap:1.5rem}
@@ -68,6 +104,7 @@ import { CAST, animal } from '../kit/cast.js';
 import { W, H, confetti } from '../kit/scenery.js';
 import { backdrop } from '../kit/ui.js';
 import { fmtNum, parseGuess } from '../ballpark/rules.js';
+import * as Bip from '../bippity/phone.js';
 
 const $ = s => document.querySelector(s), app = $('#app'), tab = store('sessionStorage');
 const HOST_GONE = 12000; // hosts send something every 4 seconds
@@ -77,7 +114,7 @@ let me = tab.get('bp-me') || { pid: newId(), name: '', av: null, code: null };
 let sent = tab.get('bp-pend') || {}; // {code, round, guess, bet}: what this phone sent this round
 let draft = { name: me.name || '', av: me.av, picked: false };
 let st = null, stAt = 0, room = null, linkOk = false, lastSeen = 0, lost = false;
-let editingMe = false, changing = false, typed = '', shown = '', partied = null, heard = '';
+let editingMe = false, changing = false, typed = '', shown = '', partied = null, heard = '', myTurn = null;
 
 const saveMe = () => tab.set('bp-me', me), saveSent = () => tab.set('bp-pend', sent);
 const P = id => st?.players.find(p => p.id === id), mine = () => P(me.pid);
@@ -145,6 +182,10 @@ function onMsg(m) {
   }
   render();
   if (st.phase === 'reveal' && st.res?.gains[me.pid] && partied !== st.round) { partied = st.round; buzz([80, 60, 140]); party(); }
+  if (st.game === 'bippity') {
+    for (const n of Bip.news(st, me.pid)) { toast(n.text); if (n.party) { buzz([60, 40, 120]); party(); } }
+    if (st.turn?.pid === me.pid && st.turn.id !== myTurn) { myTurn = st.turn.id; buzz([40, 50, 40]); }
+  }
 }
 
 // ---- Screens: each one has one job ----
@@ -172,8 +213,8 @@ const free = () => CAST.map((_, i) => i).filter(i => !st.players.some(p => p.av 
 function joinScreen() {
   const open = free();
   if (!open.includes(draft.av)) draft.av = open[Math.floor(Math.random() * open.length)] ?? 0;
-  const full = !mine() && st.players.length >= MAX_PLAYERS;
-  if (full) return `${art('mascot', 'wow')}${say('The couch is full!')}`;
+  const full = !mine() && st.players.length >= (st.max ?? MAX_PLAYERS);
+  if (full) return `${art('mascot', 'wow')}${say(st.game === 'bippity' ? 'The table is full!' : 'The couch is full!')}`;
   const arrow = (d, path) => `<button class="btn cream small" data-a="step" data-v="${d}" aria-label="${d < 0 ? 'Previous' : 'Next'} character"><svg viewBox="0 0 8 8" aria-hidden="true"><path d="${path}"/></svg></button>`;
   return `<div class="pick">${arrow(-1, 'M5 0h2v8H5V7H4V6H3V5H2V3h1V2h1V1h1z')}${char(draft.av, draft.picked ? 'cheer' : 'idle', '')}${arrow(1, 'M3 0H1v8h2V7h1V6h1V5h1V3H5V2H4V1H3z')}</div>
     ${say(animal(draft.av).name)}
@@ -219,6 +260,25 @@ function awardScreen(p) {
   return `${char(p.av, 'cheer')}${say(a.n, 'gold huge pop')}${say(a.d, 'small')}`;
 }
 
+// ---- Bippity (the card screens live in ../bippity/phone.js) ----
+
+const ordinal = n => n + (['', 'ST', 'ND', 'RD'][n] ?? 'TH');
+function bippityScreen(p) {
+  const rank = 1 + st.players.filter(x => x.score < p.score).length;
+  if (['opening', 'turns', 'roundOver'].includes(st.phase)) {
+    if (!st.seats.includes(me.pid)) return ['bwait', `${char(p.av, 'idle')}${say('You’re in next round!')}${say('Watch the TV', 'small')}`];
+    return ['bhand', Bip.handScreen(st, me.pid)];
+  }
+  if (st.phase === 'standings') {
+    const s = st.scores?.[me.pid];
+    return ['bstand', `${title(ordinal(rank), rank === 1 ? 'gold' : 'white', 'place pop')}${char(p.av, rank === 1 ? 'cheer' : 'idle')}
+      ${say(`${p.score} point${p.score === 1 ? '' : 's'}`)}${s == null ? '' : say(`This round: ${s >= 0 ? '+' : ''}${s}${st.doubled === me.pid ? ' (doubled)' : ''}`, 'gold small')}`];
+  }
+  if (st.endStage === 'awards') return ['bawards', awardScreen(p)];
+  return ['bend', `${title(rank === 1 ? 'CHAMPION!' : ordinal(rank), rank === 1 ? 'gold' : 'white', rank === 1 ? 'pop' : 'place pop')}
+    ${char(p.av, rank === 1 ? 'cheer' : 'idle')}${say(`${p.score} point${p.score === 1 ? '' : 's'}`)}${say('Lowest score wins', 'small')}`];
+}
+
 function screen() {
   if (code.length !== 4) return ['code', codeScreen()];
   if (!st) return ['find' + lost, findScreen()];
@@ -226,6 +286,7 @@ function screen() {
   if (!p || editingMe) return ['join' + !!p, joinScreen()];
   if (gone()) return ['gone', `${art('mascot', 'sleep')}${say(linkOk ? 'Waiting for the host…' : 'Reconnecting…')}`];
   if (st.paused && st.phase !== 'lobby') return ['paused', `${art('mascot', 'sleep')}${title('PAUSED', 'white')}`];
+  if (st.game === 'bippity' && st.phase !== 'lobby') return bippityScreen(p);
   switch (st.phase) {
     case 'lobby': return ['lobby', lobbyScreen(p)];
     case 'question': return ['question', guessScreen(p)];
@@ -245,6 +306,8 @@ function render(force) {
     shown = html;
     app.innerHTML = html;
     app.classList.toggle('pad', !!$('.keys'));
+    app.classList.toggle('cards', key === 'bhand');
+    document.documentElement.classList.toggle('fairy', key === 'bhand');
     const name = $('#nameIn');
     if (name) name.value = draft.name;
     if (typing) name?.focus();
@@ -322,6 +385,9 @@ const A = {
     sendGuess(); buzz(30); render();
   },
   change() { typed = ''; changing = true; render(); },
+  bdraw(v) { if (Bip.act('bdraw', v, st, me.pid, m => room?.send(m))) { buzz(15); render(); } },
+  bcard(v) { if (Bip.act('bcard', v, st, me.pid, m => room?.send(m))) { buzz(15); render(); } },
+  btoss() { if (Bip.act('btoss', null, st, me.pid, m => room?.send(m))) { buzz(15); render(); } },
   bet(key) {
     if (leftMs() === 0) return;
     sent.bet = key; saveSent();

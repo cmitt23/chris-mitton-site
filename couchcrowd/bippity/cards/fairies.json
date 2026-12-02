@@ -1,0 +1,77 @@
+{
+ "0": {
+  "name": "Nimbus",
+  "line": "Naps on clouds",
+  "band": "sky"
+ },
+ "1": {
+  "name": "Pip",
+  "line": "Plants tiny seeds",
+  "band": "green"
+ },
+ "2": {
+  "name": "Clover",
+  "line": "Always lucky",
+  "band": "green"
+ },
+ "3": {
+  "name": "Moss",
+  "line": "Hums to mushrooms",
+  "band": "green"
+ },
+ "4": {
+  "name": "Fern",
+  "line": "Giggles in the breeze",
+  "band": "green"
+ },
+ "5": {
+  "name": "Honey",
+  "line": "Sweet, but sticky",
+  "band": "yellow"
+ },
+ "6": {
+  "name": "Sunny",
+  "line": "Too bright to look at",
+  "band": "yellow"
+ },
+ "7": {
+  "name": "Buttercup",
+  "line": "Tickles your chin",
+  "band": "yellow"
+ },
+ "8": {
+  "name": "Marigold",
+  "line": "Knows a secret",
+  "band": "yellow"
+ },
+ "9": {
+  "name": "Ember",
+  "line": "Plays with matches",
+  "band": "red"
+ },
+ "10": {
+  "name": "Thistle",
+  "line": "Pokes and giggles",
+  "band": "red"
+ },
+ "11": {
+  "name": "Bramble",
+  "line": "Snags your socks",
+  "band": "red"
+ },
+ "12": {
+  "name": "Grumble",
+  "line": "Worst card in the deck",
+  "band": "red"
+ },
+ "-2": {
+  "name": "Wishwing",
+  "line": "Grants wishes",
+  "band": "purple"
+ },
+ "-1": {
+  "name": "Dewdrop",
+  "line": "Sips the morning dew",
+  "band": "purple"
+ }
+}
