@@ -88,6 +88,39 @@ html.fairy{background:linear-gradient(#1f174a,#42307f) fixed}
 .flying{position:fixed;z-index:40;pointer-events:none;border-radius:9%;filter:drop-shadow(0 .4rem .5rem rgba(0,0,0,.4));transition:left .42s cubic-bezier(.3,1.2,.5,1),top .42s cubic-bezier(.3,1.2,.5,1),width .42s,height .42s,transform .42s}
 .fbtn{min-height:2.6rem;padding:0 .9rem;border-radius:.8rem;background:#FF9EAE;color:var(--ink);font:900 1.1rem ui-rounded,"SF Pro Rounded","Nunito",var(--font);cursor:pointer;box-shadow:inset 0 0 0 2px rgba(255,255,255,.5)}
 .bfoot{display:flex;justify-content:space-between;width:100%;max-width:26rem;font-size:1.05rem;font-weight:800;opacity:.8}
+/* Double Agent: a dark spy desk, typewriter lettering, 25 file cards. */
+html.spy{background:linear-gradient(#12142a,#24213f) fixed}
+#app.spy{gap:.7rem;justify-content:flex-start;padding-top:calc(env(safe-area-inset-top) + .6rem)}
+.dahead,.datile,.danum,.dateam,.damember small{font-family:"American Typewriter","Courier New",var(--font);font-weight:700;letter-spacing:0}
+.dahead{font-size:1.65rem;text-align:center;color:#FFFDF6}
+.dahead.pink{color:#FFA6C4}.dahead.teal{color:#8CEDE0}
+.dasub,.damember{font:700 1rem/1.25 ui-rounded,"Nunito",var(--font);text-align:center;opacity:.88}
+.dastatus{min-height:4rem;display:flex;flex-direction:column;justify-content:center;width:100%}
+.dagrid{display:grid;grid-template-columns:repeat(5,1fr);gap:.3rem;width:100%}
+.datile{min-height:3.6rem;padding:.15rem;border-radius:.55rem;background:#F2E1B2;color:#1B1530;font-size:clamp(.5rem,2.6vw,.85rem);overflow-wrap:anywhere;line-height:1.05;box-shadow:0 .15rem .25rem rgba(0,0,0,.35);cursor:default}
+.datile.pink{background:#F2497F;color:#fff}.datile.teal{background:#17B8AC;color:#fff}.datile.civilian{background:#857D70;color:#fff}.datile.double{background:#1E1729;color:#fff;box-shadow:inset 0 0 0 2px #E5394A}
+.datile.seen{opacity:.5;text-decoration:line-through}
+.datile.lit{box-shadow:0 0 0 3px #FFD23F,0 0 .6rem #FFD23F;cursor:pointer}
+.datile.lit:active{transform:scale(.94)}
+.dacols{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;width:100%}
+.dacol{display:flex;flex-direction:column;gap:.35rem}
+.dateam{min-height:3.2rem;border-radius:.9rem;color:#fff;font-size:1.15rem;cursor:pointer;opacity:.6}
+.dateam.pink{background:#F2497F}.dateam.teal{background:#17B8AC}.dateam.on{opacity:1;box-shadow:inset 0 0 0 3px #fff}
+.damember{padding:.4rem;border-radius:.6rem;background:rgba(255,255,255,.08);text-align:left}
+.damember small{display:block;font-size:.65rem;color:#FFD23F}
+.daclue{display:flex;flex-direction:column;gap:.5rem;width:100%}
+.daclue .field{font-family:"American Typewriter","Courier New",var(--font);font-size:1.4rem;text-transform:uppercase}
+.danums{display:flex;gap:.3rem;overflow-x:auto;padding:.1rem}
+.danum{flex:none;width:2.6rem;height:2.6rem;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;font-size:1.15rem;cursor:pointer}
+.danum.on{background:#FFD23F;color:#1B1530}
+.daerr{min-height:1.2rem;color:#FFD23F;font:700 .95rem ui-rounded,"Nunito",var(--font);text-align:center}
+.fbtn.da{width:100%;color:#1B1530}.fbtn.da.pink{background:#FFA6C4}.fbtn.da.teal{background:#8CEDE0}
+.fbtn:disabled{opacity:.5;cursor:default}
+@media (orientation:landscape) and (max-height:34rem){
+  #app.spy{display:grid;grid-template-columns:minmax(14rem,1fr) 2fr;max-width:60rem;align-content:center;column-gap:1.2rem}
+  #app.spy .dagrid{grid-column:2;grid-row:1/span 4}
+  #app.spy>:not(.dagrid){grid-column:1}
+}
 @media (orientation:landscape) and (max-height:34rem){
   #app.cards{display:grid;grid-template-columns:auto 1fr;max-width:60rem;align-content:center;column-gap:1.5rem;row-gap:.6rem}
   #app.cards .bgrid{grid-column:2;grid-row:1/span 4;max-width:calc((100dvh - 2rem) * .95)}
@@ -113,6 +146,7 @@ import { W, H, confetti } from '../kit/scenery.js';
 import { backdrop } from '../kit/ui.js';
 import { fmtNum, parseGuess } from '../ballpark/rules.js';
 import * as Bip from '../bippity/phone.js';
+import * as DA from '../doubleagent/phone.js';
 
 const $ = s => document.querySelector(s), app = $('#app'), tab = store('sessionStorage');
 const HOST_GONE = 12000; // hosts send something every 4 seconds
@@ -165,11 +199,13 @@ setInterval(() => { if (room && linkOk && Date.now() - lastSeen > 6000) room.sen
 
 function onMsg(m) {
   if (!m) return;
+  if (DA.message(m, me.pid, code)) return render(true);
   if (m.t === 'notice') {
     if (m.to !== me.pid) return;
     if (m.code === 'avTaken' || m.code === 'avSwapped') toast('Someone has that character, so you got a different one.');
     if (m.code === 'full') toast('The couch is full!');
     if (m.code === 'kicked') toast('The host removed you from the game.');
+    if (m.code === 'clueBad') toast('That clue isn’t allowed. Use one word that isn’t on the board.');
     if (['full', 'kicked', 'gone'].includes(m.code)) { me.code = null; saveMe(); if (st) st.players = st.players.filter(p => p.id !== me.pid); }
     return render();
   }
@@ -190,6 +226,7 @@ function onMsg(m) {
   }
   render();
   if (st.phase === 'reveal' && st.res?.gains[me.pid] && partied !== st.round) { partied = st.round; buzz([80, 60, 140]); party(); }
+  if (st.game === 'doubleagent') for (const n of DA.news(st, me.pid)) { toast(n.text); if (n.good) buzz([40, 40, 80]); }
   if (st.game === 'bippity') {
     for (const n of Bip.news(st, me.pid)) { toast(n.text); if (n.party) { buzz([60, 40, 120]); party(); } }
     if (st.turn?.pid === me.pid && st.turn.id !== myTurn) { myTurn = st.turn.id; buzz([40, 50, 40]); }
@@ -295,6 +332,11 @@ function screen() {
   if (gone()) return ['gone', `${art('mascot', 'sleep')}${say(linkOk ? 'Waiting for the host…' : 'Reconnecting…')}`];
   if (st.paused && st.phase !== 'lobby') return ['paused', `${art('mascot', 'sleep')}${title('PAUSED', 'white')}`];
   if (st.game === 'bippity' && st.phase !== 'lobby') return bippityScreen(p);
+  if (st.game === 'doubleagent' && st.phase !== 'lobby') {
+    if (st.phase === 'teams') return ['dateams', DA.teamsScreen(st, me.pid)];
+    if (st.phase === 'end') return ['daend', DA.endScreen(st, me.pid, char, say, title)];
+    return ['daplay', DA.playScreen(st, me.pid)];
+  }
   switch (st.phase) {
     case 'lobby': return ['lobby', lobbyScreen(p)];
     case 'question': return ['question', guessScreen(p)];
@@ -311,6 +353,7 @@ function render(force) {
   backdrop(picking ? animal(draft.av).main : p ? animal(p.av).main : undefined);
   if (force || html !== shown) {
     const typing = document.activeElement?.id === 'nameIn', held = document.activeElement?.dataset?.v;
+    const clueTyping = document.activeElement?.id === 'clueIn', clueAt = $('#clueIn')?.selectionStart;
     const spots = st?.game === 'bippity' ? Bip.rects() : null; // where cards were, so moves can fly
     shown = html;
     app.innerHTML = html;
@@ -318,6 +361,11 @@ function render(force) {
     app.classList.toggle('pad', !!$('.keys'));
     app.classList.toggle('cards', key === 'bhand');
     document.documentElement.classList.toggle('fairy', key === 'bhand');
+    const spy = key === 'dateams' || key === 'daplay';
+    app.classList.toggle('spy', spy);
+    document.documentElement.classList.toggle('spy', spy);
+    const clue = $('#clueIn');
+    if (clue) { clue.value = DA.draft.word; if (clueTyping) { clue.focus(); try { clue.setSelectionRange(clueAt, clueAt); } catch (e) {} } }
     const name = $('#nameIn');
     if (name) name.value = draft.name;
     if (typing) name?.focus();
@@ -398,6 +446,12 @@ const A = {
   bdraw(v) { if (Bip.act('bdraw', v, st, me.pid, m => room?.send(m))) { buzz(15); render(); } },
   bcard(v) { if (Bip.act('bcard', v, st, me.pid, m => room?.send(m))) { buzz(15); render(); } },
   btoss() { if (Bip.act('btoss', null, st, me.pid, m => room?.send(m))) { buzz(15); render(); } },
+  dteam(v) { if (DA.act('dteam', v, st, me.pid, m => room?.send(m))) { buzz(15); } },
+  dhandler(v) { if (DA.act('dhandler', v, st, me.pid, m => room?.send(m))) { buzz(15); } },
+  dcount(v) { DA.act('dcount', v, st, me.pid, m => room?.send(m)); buzz(10); render(true); },
+  dclue() { if (DA.act('dclue', null, st, me.pid, m => room?.send(m))) { buzz(20); render(); } },
+  dguess(v) { if (DA.act('dguess', v, st, me.pid, m => room?.send(m))) { buzz(30); render(); } },
+  dpass() { if (DA.act('dpass', null, st, me.pid, m => room?.send(m))) { buzz(20); render(); } },
   bback() { if (Bip.act('bback', null, st, me.pid, m => room?.send(m))) { buzz(15); render(); } },
   bet(key) {
     if (leftMs() === 0) return;
@@ -405,11 +459,15 @@ const A = {
     sendBet(); buzz(30); render();
   },
 };
-app.addEventListener('input', e => { if (e.target.id === 'nameIn') draft.name = e.target.value; });
+app.addEventListener('input', e => {
+  if (e.target.id === 'nameIn') draft.name = e.target.value;
+  if (e.target.id === 'clueIn') { DA.draft.word = e.target.value; const err = $('#clueErr'); if (err) err.textContent = ''; }
+});
 app.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && !b.disabled) A[b.dataset.a](b.dataset.v); });
 document.addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   if (e.target.id === 'codeIn' || e.target.id === 'nameIn') { if (e.key === 'Enter') { e.preventDefault(); e.target.id === 'codeIn' ? A.setCode() : A.join(); } return; }
+  if (e.target.id === 'clueIn') { if (e.key === 'Enter') { e.preventDefault(); A.dclue(); } return; }
   if (!$('.keys')) return;
   if (/^[0-9.]$/.test(e.key)) press(e.key);
   else if (e.key === 'Backspace') A.del();
