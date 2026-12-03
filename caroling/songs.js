@@ -2,6 +2,7 @@
 // Both pages read from here, so edit lyrics in this one place.
 // Words match the Church's hymnbooks (Hymns, and Hymns—For Home and Church
 // for "Go Tell It on the Mountain"), as shown at churchofjesuschrist.org/media/music.
+// `audio` is the Church's instrumental accompaniment, streamed from the Church's own servers.
 window.CAROLING = {
   title: "Christmas Caroling",
   scripture: {
@@ -11,6 +12,8 @@ window.CAROLING = {
   songs: [
     {
       id: "joy",
+      audio: "https://assets.churchofjesuschrist.org/4f/6f/4f6f37e215315b0c136a257d60a08830cea55294/joy_to_the_world_accompaniment_eng.mp3",
+      page: "https://www.churchofjesuschrist.org/media/music/songs/joy-to-the-world?lang=eng",
       title: "Joy to the World",
       verses: [
         ["Joy to the world, the Lord is come;", "Let earth receive her King!", "Let ev’ry heart prepare him room,", "And Saints and angels sing,", "And Saints and angels sing,", "And Saints, and Saints and angels sing."],
@@ -21,6 +24,8 @@ window.CAROLING = {
     },
     {
       id: "faithful",
+      audio: "https://media2.ldscdn.org/assets/music/hymns/2001-01-2020-oh-come-all-ye-faithful-instrumental-192k-eng.mp3",
+      page: "https://www.churchofjesuschrist.org/media/music/songs/oh-come-all-ye-faithful?lang=eng",
       title: "Oh, Come, All Ye Faithful",
       refrain: ["Oh, come, let us adore him;", "Oh, come, let us adore him;", "Oh, come, let us adore him,", "Christ, the Lord."],
       verses: [
@@ -31,6 +36,8 @@ window.CAROLING = {
     },
     {
       id: "hark",
+      audio: "https://assets.churchofjesuschrist.org/5b/ac/5bac63adf926f7e768686730fe47af0df8770532/hark_the_herald_angels_sing_accompaniment_eng.mp3",
+      page: "https://www.churchofjesuschrist.org/media/music/songs/hark-the-herald-angels-sing?lang=eng",
       title: "Hark! The Herald Angels Sing",
       refrain: ["Hark! the herald angels sing", "Glory to the newborn King!"],
       verses: [
@@ -40,6 +47,8 @@ window.CAROLING = {
     },
     {
       id: "angels",
+      audio: "https://media2.ldscdn.org/assets/music/hymns/2001-01-2030-angels-we-have-heard-on-high-instrumental-192k-eng.mp3",
+      page: "https://www.churchofjesuschrist.org/media/music/songs/angels-we-have-heard-on-high?lang=eng",
       title: "Angels We Have Heard on High",
       refrain: ["Gloria in excelsis Deo.", "Gloria in excelsis Deo."],
       verses: [
@@ -50,6 +59,8 @@ window.CAROLING = {
     },
     {
       id: "mountain",
+      audio: "https://assets.churchofjesuschrist.org/ge/5t/ge5tz9qino95h64syvfbxalhf7hao0lcs5n74tyb/go_tell_it_on_the_mountain.mp3",
+      page: "https://www.churchofjesuschrist.org/media/music/songs/go-tell-it-on-the-mountain?lang=eng",
       title: "Go Tell It on the Mountain",
       refrainFirst: true,
       refrain: ["Go tell it on the mountain,", "Over the hills and ev’rywhere.", "Go tell it on the mountain", "That Jesus Christ is born!"],
@@ -61,6 +72,8 @@ window.CAROLING = {
     },
     {
       id: "silent",
+      audio: "https://assets.churchofjesuschrist.org/3d/60/3d602195e9daf3827419c4db45adbc54e9d7ed1b/silent_night_accompaniment_eng.mp3",
+      page: "https://www.churchofjesuschrist.org/media/music/songs/silent-night?lang=eng",
       title: "Silent Night",
       verses: [
         ["Silent night! Holy night!", "All is calm, all is bright", "Round yon virgin mother and Child.", "Holy Infant, so tender and mild,", "Sleep in heavenly peace;", "Sleep in heavenly peace."],

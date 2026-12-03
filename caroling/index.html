@@ -101,6 +101,26 @@ details[open] .chev{transform:rotate(180deg);color:var(--gold);background:rgba(2
 .song-nav .nx{flex:2.2;color:#1A1408;background:linear-gradient(160deg,#F3D58A,var(--gold2));border:0}
 .song-nav .nx span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
+.player{display:flex;align-items:center;gap:12px;margin-top:16px;padding:10px 14px 10px 10px;border-radius:16px;background:rgba(255,255,255,.045);border:1px solid var(--line)}
+.pp{appearance:none;cursor:pointer;flex:none;width:46px;height:46px;border-radius:50%;border:0;display:grid;place-items:center;color:#1A1408;background:linear-gradient(160deg,#F3D58A,var(--gold2));box-shadow:0 6px 18px -6px rgba(233,196,106,.7)}
+.pp:active{transform:scale(.95)}
+.pp svg{width:20px;height:20px}
+.pp .i-pause,.pp .i-load{display:none}
+.player.playing .pp .i-play{display:none}.player.playing .pp .i-pause{display:block}
+.player.loading .pp .i-play,.player.loading .pp .i-pause{display:none}.player.loading .pp .i-load{display:block;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.pinfo{flex:1;min-width:0}
+.plbl{display:flex;justify-content:space-between;gap:8px;font-size:13px;font-weight:600;color:var(--soft)}
+.plbl .tm{font-weight:500;color:var(--dim);font-variant-numeric:tabular-nums}
+.bar{position:relative;height:22px;margin-top:2px;cursor:pointer;touch-action:none}
+.bar::before{content:"";position:absolute;left:0;right:0;top:9px;height:4px;border-radius:4px;background:rgba(255,255,255,.12)}
+.bar i{position:absolute;left:0;top:9px;height:4px;width:0;border-radius:4px;background:linear-gradient(90deg,var(--gold2),#F3D58A)}
+.bar i::after{content:"";position:absolute;right:-6px;top:-4px;width:12px;height:12px;border-radius:50%;background:#F3D58A;box-shadow:0 0 0 3px rgba(233,196,106,.2);opacity:0;transition:opacity .2s}
+.player.playing .bar i::after,.player.started .bar i::after{opacity:1}
+.credit{margin:6px 0 0 4px;font-size:11px;color:var(--dim)}
+.credit a{color:var(--dim)}
+.dock .np{color:#1A1408;background:linear-gradient(160deg,#F3D58A,var(--gold2))}
+
 footer{text-align:center;color:var(--dim);font-size:13px;line-height:1.7;padding:40px 0 0}
 footer .mc{font-family:var(--serif);font-style:italic;font-size:22px;color:var(--soft)}
 footer a{color:var(--gold);text-decoration:none;font-weight:600}
@@ -145,6 +165,9 @@ footer a{color:var(--gold);text-decoration:none;font-weight:600}
 </main>
 
 <nav class="dock" aria-label="Reading options">
+  <button class="np" id="np" hidden aria-label="Pause music">
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg>
+  </button>
   <button class="sz" id="smaller" aria-label="Smaller text">A−</button>
   <button class="sz" id="bigger" aria-label="Bigger text">A+</button>
   <span class="sep" aria-hidden="true"></span>
@@ -172,7 +195,17 @@ document.getElementById('songs').innerHTML = D.songs.map((s, i) => {
   const nxt = D.songs[i + 1];
   return `<details id="${s.id}">
     <summary><span class="n">${i + 1}</span><span class="tt"><span class="t">${esc(s.title)}</span><span class="first">${esc(preview)}…</span></span>${chev}</summary>
-    <div class="lyrics">${verses}
+    <div class="lyrics">
+      ${s.audio ? `<div class="player" data-id="${s.id}">
+        <button class="pp" type="button" aria-label="Play music for ${esc(s.title)}">
+          <svg class="i-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5z"/></svg>
+          <svg class="i-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg>
+          <svg class="i-load" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9"/></svg>
+        </button>
+        <div class="pinfo"><div class="plbl"><span>Play the music</span><span class="tm">0:00</span></div><div class="bar" role="slider" aria-label="Song position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0"><i></i></div></div>
+      </div>
+      <div class="credit">Instrumental from the <a href="${s.page}" target="_blank" rel="noopener">Church music library</a></div>` : ''}
+      ${verses}
       <div class="song-nav">
         <button class="cl" type="button">Close</button>
         ${nxt ? `<button class="nx" type="button" data-go="${nxt.id}"><span>Next: ${esc(nxt.title)}</span> →</button>` : ''}
@@ -200,6 +233,58 @@ all.forEach(d => {
 // A link like /caroling#silent opens that song.
 const start = location.hash && document.getElementById(location.hash.slice(1));
 if (start && start.tagName === 'DETAILS') start.open = true;
+
+// Music: one shared player, so only one song plays at a time.
+const audio = new Audio();
+audio.preload = 'none';
+let cur = null; // the .player now loaded
+const np = document.getElementById('np');
+const fmt = t => isFinite(t) ? Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0') : '0:00';
+function paint() {
+  document.querySelectorAll('.player').forEach(p => {
+    const mine = p === cur;
+    p.classList.toggle('playing', mine && !audio.paused);
+    p.classList.toggle('started', mine && audio.currentTime > 0);
+    const pct = mine && audio.duration ? audio.currentTime / audio.duration * 100 : 0;
+    p.querySelector('.bar i').style.width = pct + '%';
+    p.querySelector('.bar').setAttribute('aria-valuenow', Math.round(pct));
+    p.querySelector('.tm').textContent = mine ? fmt(audio.currentTime) + (audio.duration ? ' / ' + fmt(audio.duration) : '') : '0:00';
+    p.querySelector('.pp').setAttribute('aria-label', (mine && !audio.paused ? 'Pause' : 'Play') + ' music');
+    if (!p.dataset.err) p.querySelector('.plbl span').textContent = mine && !audio.paused ? 'Now playing' : (mine && audio.currentTime > 0 ? 'Paused' : 'Play the music');
+  });
+  np.hidden = audio.paused;
+}
+function load(p) {
+  const s = D.songs.find(x => x.id === p.dataset.id);
+  if (cur) cur.classList.remove('loading');
+  cur = p; audio.src = s.audio;
+  if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({title: s.title, artist: 'Christmas Caroling'});
+}
+document.querySelectorAll('.player').forEach(p => {
+  p.querySelector('.pp').onclick = () => {
+    delete p.dataset.err;
+    if (cur !== p) { load(p); }
+    if (audio.paused) { p.classList.add('loading'); audio.play().catch(() => p.classList.remove('loading')); }
+    else audio.pause();
+  };
+  const bar = p.querySelector('.bar');
+  const seek = e => {
+    if (cur !== p || !audio.duration) return;
+    const r = bar.getBoundingClientRect();
+    audio.currentTime = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * audio.duration;
+  };
+  bar.addEventListener('pointerdown', e => { seek(e); bar.setPointerCapture(e.pointerId); });
+  bar.addEventListener('pointermove', e => { if (bar.hasPointerCapture(e.pointerId)) seek(e); });
+  bar.addEventListener('keydown', e => {
+    if (cur !== p || !audio.duration) return;
+    if (e.key === 'ArrowRight') audio.currentTime += 5; if (e.key === 'ArrowLeft') audio.currentTime -= 5;
+  });
+});
+['play', 'pause', 'timeupdate', 'loadedmetadata', 'ended'].forEach(ev => audio.addEventListener(ev, paint));
+audio.addEventListener('playing', () => cur && cur.classList.remove('loading'));
+audio.addEventListener('ended', () => { audio.currentTime = 0; paint(); });
+audio.addEventListener('error', () => { if (cur) { cur.classList.remove('loading'); cur.dataset.err = 1; cur.querySelector('.plbl span').textContent = 'Music didn’t load. Tap to try again'; } });
+np.onclick = () => audio.pause();
 
 // Text size, remembered on this phone
 const root = document.documentElement;
