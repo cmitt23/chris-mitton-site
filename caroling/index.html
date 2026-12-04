@@ -183,7 +183,7 @@ footer a{color:var(--gold);text-decoration:none;font-weight:600}
 <script>
 const D = window.CAROLING;
 const esc = s => s.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
-const lines = a => a.map(l => `<span class="l">${esc(l)}</span>`).join('');
+const lines = a => a.map(l => `<span class="l">${esc(l).replace(/\n/g, '<br>')}</span>`).join('');
 const chev = '<span class="chev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span>';
 
 document.getElementById('scripture').innerHTML = `“${esc(D.scripture.text)}”<cite>${esc(D.scripture.ref)}</cite>`;

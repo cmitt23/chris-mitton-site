@@ -45,7 +45,7 @@ window.CAROLING = {
       title: "The First Noel",
       refrain: ["Noel, Noel, Noel, Noel!", "Born is the King of Israel!"],
       verses: [
-        ["The first Noel the angel did say", "Was to certain poor shepherds in fields as they lay,", "In fields where they lay keeping their sheep", "On a cold winter’s night that was so deep."]
+        ["The first Noel the angel did say", "Was to certain poor shepherds\nin fields as they lay,", "In fields where they lay keeping their sheep", "On a cold winter’s night that was so deep."]
       ]
     },
     {

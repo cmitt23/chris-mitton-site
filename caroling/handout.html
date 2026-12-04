@@ -59,7 +59,7 @@ h2{font-family:"Cormorant Garamond",Georgia,serif;font-weight:700;font-size:18pt
 <script>
 const D = window.CAROLING;
 const esc = s => s.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
-const lines = a => a.map(l => `<span class="l">${esc(l)}</span>`).join('');
+const lines = a => a.map(l => `<span class="l">${esc(l).replace(/\n/g, '<br>')}</span>`).join('');
 document.getElementById('scripture').innerHTML = `“${esc(D.scripture.text)}”<cite>${esc(D.scripture.ref)}</cite>`;
 document.getElementById('order').innerHTML = D.songs.map((s, i) => `<span><b>${i + 1}</b>${esc(s.title)}</span>`).join('');
 // On paper the chorus is printed once (after verse 1) to save space.
