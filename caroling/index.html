@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0B1020">
 <meta name="color-scheme" content="dark">
-<title>Christmas Caroling · Songs</title>
-<meta name="description" content="Words to our Christmas carols, for singing tonight.">
-<meta property="og:title" content="Christmas Caroling">
+<title>4th Ward Christmas Party · Songs</title>
+<meta name="description" content="Words to our Christmas songs, for singing tonight.">
+<meta property="og:title" content="4th Ward Christmas Party">
 <meta property="og:description" content="Tap a song to see the words.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Caroling">
+<meta name="apple-mobile-web-app-title" content="Christmas Songs">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%230B1020'/><path d='M50 12 L56 44 L88 50 L56 56 L50 88 L44 56 L12 50 L44 44 Z' fill='%23E9C46A'/></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -92,6 +92,8 @@ details[open] .chev{transform:rotate(180deg);color:var(--gold);background:rgba(2
 .v{display:grid;grid-template-columns:20px 1fr;gap:0 6px;margin-top:20px}
 .vn{font-family:var(--sans);font-size:13px;font-variant-numeric:lining-nums;font-weight:700;color:var(--gold);padding-top:calc(var(--fs) * .2)}
 .v p{font-size:var(--fs);line-height:1.55;color:var(--ink)}
+.v.solo{grid-template-columns:1fr}
+.l{display:block;padding-left:1em;text-indent:-1em}
 .ref{margin:14px 0 0 26px;padding:10px 0 10px 14px;border-left:2px solid var(--gold);background:linear-gradient(90deg,rgba(233,196,106,.07),transparent 85%);border-radius:0 10px 10px 0}
 .ref.lead{margin-top:20px}
 .ref .lbl{font-size:10px;font-weight:600;letter-spacing:.22em;text-transform:uppercase;color:var(--gold);margin-bottom:4px}
@@ -148,7 +150,7 @@ footer a{color:var(--gold);text-decoration:none;font-weight:600}
       <path d="M50 2 L56.5 43.5 L98 50 L56.5 56.5 L50 98 L43.5 56.5 L2 50 L43.5 43.5 Z" fill="url(#sg)"/>
       <path d="M50 26 L53 47 L74 50 L53 53 L50 74 L47 53 L26 50 L47 47 Z" fill="#FFF8E4" transform="rotate(45 50 50)" opacity=".85"/>
     </svg>
-    <div class="eyebrow">Youth Christmas Caroling</div>
+    <div class="eyebrow">4th Ward Christmas Party</div>
     <h1>Come, Let Us <em>Adore</em> Him</h1>
     <div class="rule" aria-hidden="true"><span>✦</span></div>
     <blockquote class="verse-q" id="scripture"></blockquote>
@@ -159,7 +161,7 @@ footer a{color:var(--gold);text-decoration:none;font-weight:600}
 
   <footer>
     <div class="mc">Merry Christmas</div>
-    Thanks for sharing the good news tonight.<br>
+    Thanks for celebrating with us tonight.<br>
     <a href="handout.pdf">Printable handout (PDF)</a>
   </footer>
 </main>
@@ -181,16 +183,16 @@ footer a{color:var(--gold);text-decoration:none;font-weight:600}
 <script>
 const D = window.CAROLING;
 const esc = s => s.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
-const lines = a => a.map(esc).join('<br>');
+const lines = a => a.map(l => `<span class="l">${esc(l)}</span>`).join('');
 const chev = '<span class="chev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span>';
 
 document.getElementById('scripture').innerHTML = `“${esc(D.scripture.text)}”<cite>${esc(D.scripture.ref)}</cite>`;
-document.getElementById('count').textContent = D.songs.length + ' carols';
+document.getElementById('count').textContent = D.songs.length + ' songs';
 
 document.getElementById('songs').innerHTML = D.songs.map((s, i) => {
   const ref = cls => s.refrain ? `<div class="ref ${cls}"><div class="lbl">Chorus</div><p>${lines(s.refrain)}</p></div>` : '';
   const verses = (s.refrainFirst ? ref('lead') : '') + s.verses.map((v, j) =>
-    `<div class="v"><span class="vn">${j + 1}</span><p>${lines(v)}</p></div>${ref('')}`).join('');
+    (s.verses.length > 1 ? `<div class="v"><span class="vn">${j + 1}</span><p>${lines(v)}</p></div>` : `<div class="v solo"><p>${lines(v)}</p></div>`) + ref('')).join('');
   const preview = (s.refrainFirst ? s.refrain[0] : s.verses[0][0]).replace(/[,;:.!]+$/, '');
   const nxt = D.songs[i + 1];
   return `<details id="${s.id}">
@@ -258,7 +260,7 @@ function load(p) {
   const s = D.songs.find(x => x.id === p.dataset.id);
   if (cur) cur.classList.remove('loading');
   cur = p; audio.src = s.audio;
-  if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({title: s.title, artist: 'Christmas Caroling'});
+  if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({title: s.title, artist: '4th Ward Christmas Party'});
 }
 document.querySelectorAll('.player').forEach(p => {
   p.querySelector('.pp').onclick = () => {
