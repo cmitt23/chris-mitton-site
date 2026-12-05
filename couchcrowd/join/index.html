@@ -67,14 +67,12 @@ html.fairy{background:linear-gradient(#1f174a,#42307f) fixed}
 .bcard img{display:block;width:100%;height:100%;filter:drop-shadow(0 .2rem .25rem rgba(0,0,0,.35));pointer-events:none;user-select:none;-webkit-user-select:none}
 .bcard:disabled{cursor:default}
 .bcard.lit img{filter:drop-shadow(0 0 .45rem #FFD96B) drop-shadow(0 0 .2rem #FFD96B)}
-.bcard.lit{animation:bob 1.6s ease-in-out infinite}
 .bcard.dim{opacity:.55}
 .bcard:active:not(:disabled){transform:scale(.94)}
 .bcard.gone{border:2px dashed rgba(255,255,255,.2);cursor:default}
 .bcard.flipin img{animation:flipin .4s ease-out}
 .bcard.swapin img{animation:swapin .4s cubic-bezier(.3,1.5,.5,1)}
 .bcard.poof{animation:poof .6s ease-out}
-@keyframes bob{50%{transform:translateY(-3px)}}
 @keyframes flipin{from{transform:scaleX(0)}}
 @keyframes swapin{from{transform:translateY(-30%) scale(.6);opacity:.3}}
 @keyframes poof{from{background:radial-gradient(#fff6b3,transparent 70%)}}
@@ -82,8 +80,8 @@ html.fairy{background:linear-gradient(#1f174a,#42307f) fixed}
 .bpiles.holding>div:not(.held) .bcard{width:min(4.4rem,17vw)}
 .bpiles .held .bcard{width:min(7.2rem,28vw)}
 .bpiles .held>span:first-child{font:900 .85rem ui-rounded,"Nunito",var(--font);letter-spacing:.06em}
-.bcard.float{animation:float 1.8s ease-in-out infinite}
-@keyframes float{50%{transform:translateY(-5px)}}
+.bcard.float{animation:float 2.4s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-3px)}}
 .fbtn.back{background:#A8DBFF;font-size:.95rem;min-height:2.4rem}
 .flying{position:fixed;z-index:40;pointer-events:none;border-radius:9%;filter:drop-shadow(0 .4rem .5rem rgba(0,0,0,.4));transition:left .42s cubic-bezier(.3,1.2,.5,1),top .42s cubic-bezier(.3,1.2,.5,1),width .42s,height .42s,transform .42s}
 .fbtn{min-height:2.6rem;padding:0 .9rem;border-radius:.8rem;background:#FF9EAE;color:var(--ink);font:900 1.1rem ui-rounded,"SF Pro Rounded","Nunito",var(--font);cursor:pointer;box-shadow:inset 0 0 0 2px rgba(255,255,255,.5)}
@@ -106,8 +104,8 @@ span.fpick{cursor:default}
 .fdie.burnt{background:#4A3A44;box-shadow:0 .35rem 0 #2A1E26}.fdie.burnt i.on{background:#FF5A3A}
 .fdie.small{width:2.1rem;padding:.3rem;box-shadow:0 .15rem 0 #B89A86}
 .fdie.huge{width:7rem}
-.bob{animation:bob 1.1s ease-in-out infinite}
-@keyframes bob{50%{transform:translateY(-.6rem) rotate(8deg)}}
+.bob{animation:fbob 1.1s ease-in-out infinite}
+@keyframes fbob{50%{transform:translateY(-.6rem) rotate(8deg)}}
 .fwait{display:flex;flex-direction:column;align-items:center;gap:1rem;margin-top:2rem;text-align:center;font:800 1.35rem ui-rounded,"Nunito",var(--font)}
 .fval{font:900 1.7rem ui-rounded,"Nunito",var(--font);color:#FFE14D}
 .fhint{font:700 1.1rem ui-rounded,"Nunito",var(--font);text-align:center;opacity:.9}.fhint.bad{color:#FFB0A0;opacity:1}
@@ -278,6 +276,7 @@ let me = tab.get('bp-me') || { pid: newId(), name: '', av: null, code: null };
 let sent = tab.get('bp-pend') || {}; // {code, round, guess, bet}: what this phone sent this round
 let draft = { name: me.name || '', av: me.av, picked: false };
 let st = null, stAt = 0, room = null, linkOk = false, lastSeen = 0, lost = false;
+let between = false; // the host is picking the next game, and this room stays together
 let editingMe = false, changing = false, typed = '', shown = '', partied = null, heard = '', myTurn = null;
 
 const saveMe = () => tab.set('bp-me', me), saveSent = () => tab.set('bp-pend', sent);
@@ -336,10 +335,16 @@ function onMsg(m) {
     if (['full', 'kicked', 'gone'].includes(m.code)) { me.code = null; saveMe(); if (st) st.players = st.players.filter(p => p.id !== me.pid); }
     return render();
   }
-  if (m.t === 'closed') { st = null; lost = true; me.code = null; saveMe(); return render(); }
+  if (m.t === 'closed') { st = null; between = false; lost = true; me.code = null; saveMe(); return render(); }
+  if (m.t === 'between' && m.code === code) {
+    if (st) return location.reload(); // a fresh page clears the last game's cards; who you are is kept for this tab
+    between = true; lost = false; lastSeen = Date.now(); return render();
+  }
   if (m.t !== 'state' || m.code !== code) return;
   lastSeen = Date.now();
+  if (st && (m.game ?? 'ballpark') !== (st.game ?? 'ballpark')) return location.reload(); // missed the switch
   if (st && m.seq < st.seq && m.phase === st.phase) return;
+  between = false;
   const before = st;
   st = m; stAt = Date.now(); lost = false;
   if (!before || before.round !== st.round || before.phase !== st.phase) changing = false;
@@ -381,6 +386,10 @@ function codeScreen() {
   return `${art('mascot', 'smile')}${say('What’s the code?')}
     <input class="field" id="codeIn" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD" aria-label="Game code">
     ${button('setCode', 'Join')}`;
+}
+function betweenScreen() {
+  return `${me.av != null ? char(me.av, 'cheer') : art('mascot', 'smile')}${title('NEXT GAME', 'gold')}
+    ${say('The host is picking the next game.')}${say('Stay right here. You’re already in it!', 'small')}`;
 }
 function findScreen() {
   return lost ? `${art('mascot', 'sleep')}${say(`Can’t find ${code}`)}${say('Check the code, and make sure the host’s game is open.', 'small')}
@@ -459,7 +468,7 @@ function bippityScreen(p) {
 
 function screen() {
   if (code.length !== 4) return ['code', codeScreen()];
-  if (!st) return ['find' + lost, findScreen()];
+  if (!st) return between ? ['between', betweenScreen()] : ['find' + lost, findScreen()];
   const p = mine();
   if (!p || editingMe) return ['join' + !!p, joinScreen()];
   if (gone()) return ['gone', `${art('mascot', 'sleep')}${say(linkOk ? 'Waiting for the host…' : 'Reconnecting…')}`];
