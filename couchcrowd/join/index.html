@@ -88,6 +88,122 @@ html.fairy{background:linear-gradient(#1f174a,#42307f) fixed}
 .flying{position:fixed;z-index:40;pointer-events:none;border-radius:9%;filter:drop-shadow(0 .4rem .5rem rgba(0,0,0,.4));transition:left .42s cubic-bezier(.3,1.2,.5,1),top .42s cubic-bezier(.3,1.2,.5,1),width .42s,height .42s,transform .42s}
 .fbtn{min-height:2.6rem;padding:0 .9rem;border-radius:.8rem;background:#FF9EAE;color:var(--ink);font:900 1.1rem ui-rounded,"SF Pro Rounded","Nunito",var(--font);cursor:pointer;box-shadow:inset 0 0 0 2px rgba(255,255,255,.5)}
 .bfoot{display:flex;justify-content:space-between;width:100%;max-width:26rem;font-size:1.05rem;font-weight:800;opacity:.8}
+/* Farkle: a volcano at dusk, big friendly dice. */
+html.lava{background:linear-gradient(#1A0B38,#55205E 55%,#A8402A) fixed}
+#app.lava{gap:.9rem;justify-content:flex-start;padding-top:calc(env(safe-area-inset-top) + .8rem)}
+.fhead{display:flex;justify-content:space-between;align-items:flex-start;width:100%;font-family:ui-rounded,"SF Pro Rounded","Nunito",var(--font)}
+.fhead b{display:block;font-size:1.7rem;font-weight:900;line-height:1.1}
+.fhead .stake{color:#FFE14D;font-weight:800;font-size:1.2rem}.fhead .lost{color:#FF8A7A;font-weight:800;font-size:1.2rem}
+.fme{text-align:right}.fme small{opacity:.8;font-weight:800}
+.fdice{display:grid;grid-template-columns:repeat(3,1fr);gap:.9rem;width:100%;margin-top:1rem}
+.fpick{background:none;padding:0;display:flex;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+span.fpick{cursor:default}
+.fdie{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);width:min(6.4rem,26vw);aspect-ratio:1;padding:13%;border-radius:20%;background:#FFF8EC;box-shadow:0 .35rem 0 #B89A86,0 .5rem .8rem rgba(0,0,0,.35);transition:transform .15s,box-shadow .15s}
+.fdie i{border-radius:50%;margin:12%}
+.fdie i.on{background:#2A1838}
+.fdie.v1 i.on{background:#D9283A;margin:-10%}
+.fdie.on{transform:translateY(-.5rem);box-shadow:0 0 0 .3rem #FFD23F,0 .3rem 1.2rem #FFD23F}
+.fdie.burnt{background:#4A3A44;box-shadow:0 .35rem 0 #2A1E26}.fdie.burnt i.on{background:#FF5A3A}
+.fdie.small{width:2.1rem;padding:.3rem;box-shadow:0 .15rem 0 #B89A86}
+.fdie.huge{width:7rem}
+.bob{animation:bob 1.1s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-.6rem) rotate(8deg)}}
+.fwait{display:flex;flex-direction:column;align-items:center;gap:1rem;margin-top:2rem;text-align:center;font:800 1.35rem ui-rounded,"Nunito",var(--font)}
+.fval{font:900 1.7rem ui-rounded,"Nunito",var(--font);color:#FFE14D}
+.fhint{font:700 1.1rem ui-rounded,"Nunito",var(--font);text-align:center;opacity:.9}.fhint.bad{color:#FFB0A0;opacity:1}
+.fkept{display:flex;align-items:center;gap:.4rem;font-weight:800;margin-top:auto}
+.frow{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;width:100%}
+.btn.lava{--c:#FF7A2F;--side:#9B3A12}
+html.postcard{background:linear-gradient(#2D5A9E,#6E8FBF 45%,#E9D9B4) fixed}
+#app.postcard{gap:.7rem;justify-content:flex-start;padding-top:calc(env(safe-area-inset-top) + .8rem)}
+.lt-card{display:flex;flex-direction:column;align-items:center;gap:.2rem;width:100%;padding:1rem;border-radius:14px;background:#FBF6E8;color:#3A2A1E;border:4px dashed #C8402F;font:800 1.05rem ui-rounded,"Nunito",var(--font);cursor:pointer}
+.lt-card b{font-size:1.6rem;font-weight:900;line-height:1.1;text-align:center}.lt-card b.red{color:#C8402F}.lt-card b.blue{color:#2D5A9E}
+.lt-icon{font-size:3.2rem;line-height:1}.lt-icon.big{font-size:5rem}
+.lt-places{display:grid;grid-template-columns:repeat(3,1fr);gap:.4rem;width:100%;overflow-y:auto;max-height:46dvh;padding:.2rem}
+.lt-place{display:flex;flex-direction:column;align-items:center;gap:.1rem;padding:.35rem .2rem;border-radius:8px;background:#FBF6E8;color:#3A2A1E;position:relative;cursor:pointer}
+.lt-place span{font-size:1.7rem;line-height:1}.lt-place small{font:800 .78rem ui-rounded,"Nunito",var(--font);line-height:1.1;text-align:center}
+.lt-place.pick{background:#FFF3C4;box-shadow:0 0 0 2px #E0952F}
+.lt-place.off{opacity:.45}.lt-place.off::after{content:"✕";position:absolute;inset:0;display:grid;place-items:center;font:900 2.4rem ui-rounded,sans-serif;color:#C8402F}
+.lt-people{display:flex;flex-direction:column;gap:.45rem;width:100%;overflow-y:auto;max-height:52dvh}
+.lt-person{display:flex;align-items:center;gap:.8rem;padding:.4rem .9rem;border-radius:12px;background:#FBF6E8;color:#3A2A1E;font:900 1.4rem ui-rounded,"Nunito",var(--font);cursor:pointer}
+#app.postcard .frow:has(> :only-child){grid-template-columns:1fr}
+#app.postcard .btn:disabled{--c:#EFE4CC!important;--side:#BFAE90!important;color:#3A2A1E}
+html.aquarium{background:linear-gradient(#0E3B5C,#1C8C9E 55%,#6FD3C9) fixed}
+#app.aquarium{gap:.7rem;justify-content:flex-start;padding-top:calc(env(safe-area-inset-top) + .8rem)}
+#app.aquarium .frow:has(> :only-child){grid-template-columns:1fr}
+.fb-dot{display:inline-block;width:.8rem;height:.8rem;border-radius:50%;margin-right:.4rem;vertical-align:middle;box-shadow:0 0 0 2px #fff}
+.fb-inputs{display:flex;flex-direction:column;gap:.5rem;width:100%}
+.fb-inputs .field{width:100%;background:#FFF8E7;color:#16324A}
+.fb-slips{display:flex;flex-direction:column;gap:.4rem;width:100%;max-height:44dvh;overflow-y:auto}
+.fb-slip{background:#FFF8E7;color:#16324A;border-radius:10px;padding:.5rem .8rem;font:800 1.1rem ui-rounded,"Nunito",var(--font);text-align:center}
+.fb-card{width:100%;min-height:9rem;display:grid;place-items:center;padding:1rem;border-radius:18px;background:#FFF8E7;color:#16324A;font:900 2.2rem/1.1 ui-rounded,"Nunito",var(--font);text-align:center;box-shadow:0 6px 0 rgba(0,0,0,.25);overflow-wrap:anywhere}
+.fb-card.wait{opacity:.6}
+.btn.fb-got{--c:#3DDC84}
+#app.aquarium .btn:disabled{--c:#CFE9EC!important;--side:#8FB7BD!important;color:#16324A}
+.lt-person.on{background:#FFD84A}.lt-av{height:2.6rem;width:2.4rem}
+html.sketch{background:linear-gradient(#3F7FE0,#6C5CE7) fixed}
+#app.sketch{gap:.6rem;justify-content:flex-start;padding-top:calc(env(safe-area-inset-top) + .8rem)}
+.sc-word{width:100%;padding:.5rem .8rem;border-radius:14px;background:#FFFCF2;color:#2B2D42;font:900 1.7rem/1.1 ui-rounded,"Nunito",var(--font);text-align:center;box-shadow:0 5px 0 rgba(0,0,0,.25);overflow-wrap:anywhere}
+.sc-pad{width:100%;aspect-ratio:4/3;border-radius:14px;background:#FFFCF2;box-shadow:0 0 0 3px #1A0B33,0 6px 0 rgba(0,0,0,.25);touch-action:none;-webkit-user-select:none;user-select:none}
+.sc-colors{display:flex;gap:.35rem;justify-content:center;flex-wrap:wrap;width:100%}
+.sc-color{width:2.3rem;height:2.3rem;border-radius:50%;background:var(--ink);border:3px solid #1A0B33;cursor:pointer;transition:transform .12s}
+.sc-color.on{transform:scale(1.18);border-color:#fff;box-shadow:0 0 0 3px #1A0B33}
+.sc-color.eraser::after{content:"🧽";font-size:1rem}
+.sc-tools{display:flex;gap:.4rem;justify-content:center;width:100%}
+.sc-width{display:grid;place-items:center;min-width:3rem;height:2.6rem;border-radius:10px;border:3px solid #1A0B33;background:#FFF4DC;color:#1A0B33;font:900 1.1rem ui-rounded,sans-serif;cursor:pointer}
+.sc-width.on{background:#FFD23F}.sc-width i{display:block;border-radius:50%;background:#1A0B33}
+.sc-guess{width:100%;background:#FFFCF2;color:#2B2D42}
+.sc-pages{display:flex;flex-direction:column;gap:.45rem;width:100%;max-height:56dvh;overflow-y:auto}
+.sc-page{display:flex;align-items:center;gap:.7rem;padding:.6rem .8rem;border-radius:12px;border:3px solid #1A0B33;background:#FFFCF2;color:#2B2D42;font:800 1.1rem ui-rounded,"Nunito",var(--font);text-align:left;cursor:pointer}
+.sc-page b{display:grid;place-items:center;min-width:2rem;height:2rem;border-radius:50%;background:#FFD23F;font-weight:900}
+.sc-page.guess{background:#DCE8FF}.sc-page:disabled{opacity:.45;cursor:default}
+#app.sketch .btn:disabled{--c:#D9D4F2!important;--side:#9A92C9!important;color:#2B2D42}
+html.saloon{background:linear-gradient(#1C2350,#7A3A6A 55%,#B56A45) fixed}
+#app.saloon{gap:.8rem;justify-content:flex-start;padding-top:calc(env(safe-area-inset-top) + .8rem)}
+.btn.sand{--c:#E0A040;--side:#8A5A1A}
+.fdie.mid{width:min(3.4rem,15vw);padding:.45rem;box-shadow:0 .25rem 0 #B89A86}
+.fdie.mid.on{transform:translateY(-.25rem);box-shadow:0 0 0 .22rem #FFD23F,0 .2rem .8rem #FFD23F}
+.lhand{display:flex;flex-direction:column;align-items:center;gap:.4rem;font:800 1rem ui-rounded,"Nunito",var(--font)}
+.lhand small{opacity:.85}.lhand>div{display:flex;gap:.4rem;flex-wrap:wrap;justify-content:center}
+.lcup{display:grid;place-items:center;width:min(3.4rem,15vw);aspect-ratio:1;border-radius:20%;background:#5A2C12;color:rgba(255,255,255,.6);font:900 1.6rem ui-rounded,"Nunito",var(--font)}
+.lshaker{font-size:5rem;animation:lshake .35s ease-in-out infinite alternate}
+@keyframes lshake{from{transform:rotate(-14deg)}to{transform:rotate(14deg)}}
+@media (prefers-reduced-motion:reduce){.lshaker{animation:none}}
+.lbid{display:flex;flex-direction:column;align-items:center;font:800 1.05rem ui-rounded,"Nunito",var(--font)}
+.lbid>div{display:flex;align-items:center;gap:.6rem}.lbid b{font:900 2.8rem ui-rounded,"Nunito",var(--font);color:#FFE14D}
+.lfaces{display:flex;gap:.35rem;justify-content:center}
+.lqty{display:flex;align-items:center;justify-content:center;gap:1.2rem}.lqty .btn{width:4.2rem;font-size:2rem}
+.lqty b{font:900 3rem ui-rounded,"Nunito",var(--font);min-width:4rem;text-align:center}
+/* Moonshot: deep space, playing cards with a star (or a comet) and real-people crew. */
+html.space{background:radial-gradient(circle at 80% 10%,#2b2470,transparent 40%),linear-gradient(#05061A,#1B1446 60%,#3A1E5C) fixed}
+#app.space{gap:.7rem;justify-content:flex-start;padding-top:calc(env(safe-area-inset-top) + .8rem)}
+.btn.space{--c:#9A80FF;--side:#4B2A86;color:#fff}
+#app.space .btn:disabled{--c:#5A5280!important;--side:#2E2850!important;color:rgba(255,255,255,.75)}
+.mshot{font-size:5rem;animation:mlift 1.2s ease-in-out infinite alternate}
+@keyframes mlift{from{transform:translateY(.4rem)}to{transform:translateY(-.6rem)}}
+@media (prefers-reduced-motion:reduce){.mshot{animation:none}}
+.mhand{display:flex;flex-wrap:wrap;justify-content:center;gap:.4rem;width:100%}
+.mc{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:space-between;width:min(4.4rem,18vw);aspect-ratio:.7;padding:.3rem .15rem;border-radius:.55rem;
+  background:linear-gradient(color-mix(in srgb,var(--mc) 75%,#fff),color-mix(in srgb,var(--mc) 85%,#000));color:#fff;box-shadow:inset 0 0 0 2px rgba(255,255,255,.5),0 .2rem 0 rgba(0,0,0,.35);
+  font:900 .62rem/1 ui-rounded,"SF Pro Rounded","Nunito",var(--font);text-transform:uppercase;text-shadow:0 1px 0 rgba(0,0,0,.6);cursor:default;transition:transform .12s,opacity .12s}
+button.mc{cursor:pointer;border:0}
+.mc b{position:relative;font-size:1.7rem;line-height:1;text-shadow:0 2px 0 rgba(0,0,0,.55)}
+.mc .mc-icon{position:absolute;top:22%;left:0;right:0;text-align:center;font-size:2.4rem;line-height:1;opacity:.45}
+.mc .mc-corner{align-self:flex-start;padding-left:.2rem;font-size:.75rem}
+.mc .mc-who{font-size:1.9rem;line-height:1;text-shadow:none}
+.mc .mc-who.crate{padding-bottom:.25rem;border-bottom:.5rem solid #C08040}
+.mc .mc-role{font-size:.55rem;letter-spacing:.02em}
+.mc small{font-size:.55rem;opacity:.95}
+.mc.s0{--mc:#E84A5F}.mc.s1{--mc:#3F7FE0}.mc.s2{--mc:#F2A922}.mc.s3{--mc:#231C3F}.mc.s3 .mc-icon{opacity:.8;color:#CDBEFF}
+.mc.pod{--mc:#5D9DB0}.mc.captain{--mc:#2E3E8C}.mc.ace{--mc:#E07A2E}.mc.stowaway{--mc:#8A5A30}
+.mc.admiral{--mc:#4B2A86;box-shadow:inset 0 0 0 3px #FFD23F,0 .2rem 0 rgba(0,0,0,.35)}
+.mc.off{opacity:.38}
+.mc.on{transform:translateY(-.5rem);box-shadow:inset 0 0 0 2px rgba(255,255,255,.5),0 0 0 .2rem #FFD23F,0 .3rem 1rem #FFD23F}
+.mc.mini{width:min(3.2rem,14vw)}.mc.mini b{font-size:1.2rem}.mc.mini .mc-who{font-size:1.4rem}.mc.mini .mc-icon{font-size:1.7rem}
+.mtrick{display:flex;flex-wrap:wrap;justify-content:center;gap:.35rem}
+.mtrick>div{display:flex;flex-direction:column;align-items:center;gap:.15rem;font:800 .75rem ui-rounded,"Nunito",var(--font);max-width:3.4rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mnums{display:flex;flex-wrap:wrap;justify-content:center;gap:.5rem}.mnums .btn{width:3.6rem;font-size:1.7rem}
+#app.space .frow:has(> :only-child){grid-template-columns:1fr}
 /* Double Agent: a dark spy desk, typewriter lettering, 25 file cards. */
 html.spy{background:linear-gradient(#12142a,#24213f) fixed}
 #app.spy{gap:.7rem;justify-content:flex-start;padding-top:calc(env(safe-area-inset-top) + .6rem)}
@@ -147,6 +263,12 @@ import { backdrop } from '../kit/ui.js';
 import { fmtNum, parseGuess } from '../ballpark/rules.js';
 import * as Bip from '../bippity/phone.js';
 import * as DA from '../doubleagent/phone.js';
+import * as FK from '../farkle/phone.js';
+import * as LD from '../liarsdice/phone.js';
+import * as LT from '../losttourist/phone.js';
+import * as FB from '../fishbowl/phone.js';
+import * as SC from '../scribble/phone.js';
+import * as MS from '../moonshot/phone.js';
 
 const $ = s => document.querySelector(s), app = $('#app'), tab = store('sessionStorage');
 const HOST_GONE = 12000; // hosts send something every 4 seconds
@@ -200,6 +322,11 @@ setInterval(() => { if (room && linkOk && Date.now() - lastSeen > 6000) room.sen
 function onMsg(m) {
   if (!m) return;
   if (DA.message(m, me.pid, code)) return render(true);
+  if (LD.message(m, me.pid, code)) return render();
+  if (MS.message(m, me.pid, code)) return render(); // before Lost Tourist, which takes any secret with a round
+  if (LT.message(m, me.pid, code)) return render();
+  if (FB.message(m, me.pid, code)) return render();
+  if (SC.message(m, me.pid, code)) return render();
   if (m.t === 'notice') {
     if (m.to !== me.pid) return;
     if (m.code === 'avTaken' || m.code === 'avSwapped') toast('Someone has that character, so you got a different one.');
@@ -227,6 +354,12 @@ function onMsg(m) {
   render();
   if (st.phase === 'reveal' && st.res?.gains[me.pid] && partied !== st.round) { partied = st.round; buzz([80, 60, 140]); party(); }
   if (st.game === 'doubleagent') for (const n of DA.news(st, me.pid)) { toast(n.text); if (n.good) buzz([40, 40, 80]); }
+  if (st.game === 'losttourist') for (const n of LT.news(st, me.pid)) { toast(n.text); if (n.good) buzz([40, 50, 40]); if (n.party) { buzz([60, 40, 120]); party(); } }
+  if (st.game === 'moonshot') for (const n of MS.news(st, me.pid)) { toast(n.text); if (n.good) buzz([40, 50, 40]); if (n.party) { buzz([60, 40, 120]); party(); } }
+  if (st.game === 'scribble') for (const n of SC.news(st, me.pid)) { toast(n.text); if (n.good) buzz([40, 50, 40]); if (n.party) { buzz([60, 40, 120]); party(); } }
+  if (st.game === 'fishbowl') for (const n of FB.news(st, me.pid)) { toast(n.text); if (n.good) buzz([40, 50, 40]); if (n.party) { buzz([60, 40, 120]); party(); } }
+  if (st.game === 'liarsdice') for (const n of LD.news(st, me.pid)) { toast(n.text); if (n.good) buzz([40, 50, 40]); if (n.party) { buzz([60, 40, 120]); party(); } }
+  if (st.game === 'farkle') for (const n of FK.news(st, me.pid)) { toast(n.text); if (n.good) buzz([40, 50, 40]); if (n.party) { buzz([60, 40, 120]); party(); } }
   if (st.game === 'bippity') {
     for (const n of Bip.news(st, me.pid)) { toast(n.text); if (n.party) { buzz([60, 40, 120]); party(); } }
     if (st.turn?.pid === me.pid && st.turn.id !== myTurn) { myTurn = st.turn.id; buzz([40, 50, 40]); }
@@ -332,6 +465,30 @@ function screen() {
   if (gone()) return ['gone', `${art('mascot', 'sleep')}${say(linkOk ? 'Waiting for the host…' : 'Reconnecting…')}`];
   if (st.paused && st.phase !== 'lobby') return ['paused', `${art('mascot', 'sleep')}${title('PAUSED', 'white')}`];
   if (st.game === 'bippity' && st.phase !== 'lobby') return bippityScreen(p);
+  if (st.game === 'farkle' && st.phase !== 'lobby') {
+    if (st.phase === 'end') return ['fend', st.endStage === 'awards' ? awardScreen(p) : placeScreen(p)];
+    return ['fplay', FK.playScreen(st, me.pid)];
+  }
+  if (st.game === 'losttourist' && st.phase !== 'lobby') {
+    if (st.phase === 'end') return ['ltend', st.endStage === 'awards' ? awardScreen(p) : placeScreen(p)];
+    return ['ltplay', LT.playScreen(st, me.pid, code)];
+  }
+  if (st.game === 'fishbowl' && st.phase !== 'lobby') {
+    if (st.phase === 'end') return ['fbend', st.endStage === 'awards' ? awardScreen(p) : placeScreen(p)];
+    return ['fbplay', FB.playScreen(st, me.pid, code)];
+  }
+  if (st.game === 'moonshot' && st.phase !== 'lobby') {
+    if (st.phase === 'end') return ['msend', st.endStage === 'awards' ? awardScreen(p) : placeScreen(p)];
+    return ['msplay', MS.playScreen(st, me.pid, code)];
+  }
+  if (st.game === 'scribble' && st.phase !== 'lobby') {
+    if (st.phase === 'end') return ['scend', st.endStage === 'awards' ? awardScreen(p) : placeScreen(p)];
+    return ['scplay', SC.playScreen(st, me.pid, code)];
+  }
+  if (st.game === 'liarsdice' && st.phase !== 'lobby') {
+    if (st.phase === 'end') return ['lend', st.endStage === 'awards' ? awardScreen(p) : placeScreen(p)];
+    return ['lplay', LD.playScreen(st, me.pid, code)];
+  }
   if (st.game === 'doubleagent' && st.phase !== 'lobby') {
     if (st.phase === 'teams') return ['dateams', DA.teamsScreen(st, me.pid)];
     if (st.phase === 'end') return ['daend', DA.endScreen(st, me.pid, char, say, title)];
@@ -354,6 +511,8 @@ function render(force) {
   if (force || html !== shown) {
     const typing = document.activeElement?.id === 'nameIn', held = document.activeElement?.dataset?.v;
     const clueTyping = document.activeElement?.id === 'clueIn', clueAt = $('#clueIn')?.selectionStart;
+    const scAt = document.activeElement?.id === 'scguess' ? document.activeElement.selectionStart : null;
+    const fbAt = document.activeElement?.classList?.contains('fbin') ? [Number(document.activeElement.dataset.i), document.activeElement.selectionStart] : [null, 0];
     const spots = st?.game === 'bippity' ? Bip.rects() : null; // where cards were, so moves can fly
     shown = html;
     app.innerHTML = html;
@@ -364,6 +523,20 @@ function render(force) {
     const spy = key === 'dateams' || key === 'daplay';
     app.classList.toggle('spy', spy);
     document.documentElement.classList.toggle('spy', spy);
+    app.classList.toggle('lava', key === 'fplay');
+    document.documentElement.classList.toggle('lava', key === 'fplay');
+    app.classList.toggle('saloon', key === 'lplay');
+    app.classList.toggle('postcard', key === 'ltplay');
+    document.documentElement.classList.toggle('postcard', key === 'ltplay');
+    document.documentElement.classList.toggle('saloon', key === 'lplay');
+    app.classList.toggle('aquarium', key === 'fbplay');
+    document.documentElement.classList.toggle('aquarium', key === 'fbplay');
+    if (key === 'fbplay') FB.restore(...fbAt);
+    app.classList.toggle('space', key === 'msplay');
+    document.documentElement.classList.toggle('space', key === 'msplay');
+    app.classList.toggle('sketch', key === 'scplay');
+    document.documentElement.classList.toggle('sketch', key === 'scplay');
+    if (key === 'scplay') SC.mount(app, st, () => render(), scAt);
     const clue = $('#clueIn');
     if (clue) { clue.value = DA.draft.word; if (clueTyping) { clue.focus(); try { clue.setSelectionRange(clueAt, clueAt); } catch (e) {} } }
     const name = $('#nameIn');
@@ -405,6 +578,9 @@ function press(k) {
 let wasClosed = false;
 function tick() {
   paintTyped();
+  if (st?.game === 'losttourist') LT.tickClock(st);
+  if (st?.game === 'fishbowl') FB.tickClock(st);
+  if (st?.game === 'scribble') SC.tickClock(st, me.pid, m => room?.send(m));
   const left = leftMs(), bar = $('#time'), closed = left === 0;
   if (bar) { bar.firstChild.style.width = (st.total ? Math.min(100, left / st.total * 100) : 100) + '%'; bar.classList.toggle('low', left < 6000); }
   if (closed !== wasClosed) { wasClosed = closed; render(); }
@@ -452,6 +628,33 @@ const A = {
   dclue() { if (DA.act('dclue', null, st, me.pid, m => room?.send(m))) { buzz(20); render(); } },
   dguess(v) { if (DA.act('dguess', v, st, me.pid, m => room?.send(m))) { buzz(30); render(); } },
   dpass() { if (DA.act('dpass', null, st, me.pid, m => room?.send(m))) { buzz(20); render(); } },
+  fpick(v) { if (FK.act('fpick', v, st, me.pid, m => room?.send(m))) { buzz(12); render(); } },
+  froll() { if (FK.act('froll', null, st, me.pid, m => room?.send(m))) { buzz([30, 30, 30]); render(); } },
+  fbank() { if (FK.act('fbank', null, st, me.pid, m => room?.send(m))) { buzz(40); render(); } },
+  ...Object.fromEntries(['lthide', 'ltcross', 'ltaccusing', 'ltguessing', 'ltcancel', 'ltaccuse', 'ltvote', 'ltsuspect', 'ltguess'].map(a =>
+    [a, v => { if (LT.act(a, v, st, me.pid, code, m => room?.send(m))) { buzz(['ltaccuse', 'ltvote', 'ltsuspect', 'ltguess'].includes(a) ? 40 : 10); render(); } }])),
+  ...Object.fromEntries(['mbid', 'mlock', 'mcard', 'mplay'].map(a =>
+    [a, v => { if (MS.act(a, v, st, me.pid, code, m => room?.send(m))) { buzz(['mlock', 'mplay'].includes(a) ? 40 : 10); render(); } }])),
+  ...Object.fromEntries(['sccolor', 'scwidth', 'scundo', 'scclear', 'scdone', 'scsend', 'scfav'].map(a =>
+    [a, v => { if (SC.act(a, v, st, me.pid, code, m => room?.send(m), toast)) { buzz(['scdone', 'scsend', 'scfav'].includes(a) ? 40 : 10); render(); } }])),
+  ...Object.fromEntries(['fbsend', 'fbedit', 'fbgo', 'fbgot', 'fbskip'].map(a =>
+    [a, v => { if (FB.act(a, v, st, me.pid, code, m => room?.send(m), toast)) { buzz(['fbgot', 'fbgo', 'fbsend'].includes(a) ? 40 : 15); render(); } }])),
+  lroll() { if (LD.act('lroll', null, st, me.pid, m => room?.send(m))) { buzz([30, 30, 30]); render(); } },
+  lface(v) { if (LD.act('lface', v, st, me.pid, m => room?.send(m))) { buzz(10); render(); } },
+  lqty(v) { if (LD.act('lqty', v, st, me.pid, m => room?.send(m))) { buzz(10); render(); } },
+  lbid() { if (LD.act('lbid', null, st, me.pid, m => room?.send(m))) { buzz(40); render(); } },
+  lliar() { if (LD.act('lliar', null, st, me.pid, m => room?.send(m))) { buzz([60, 40, 60]); render(); } },
+  lspot() { if (LD.act('lspot', null, st, me.pid, m => room?.send(m))) { buzz([60, 40, 60]); render(); } },
+  async lshake() {
+    const on = await LD.enableShake(() => { if (st && LD.shakeRolls(st, me.pid)) A.lroll(); });
+    toast(on ? 'Shake your phone to roll!' : 'This phone can’t use shake to roll. Tap Roll instead.');
+    render(true);
+  },
+  async fshake() {
+    const on = await FK.enableShake(() => { if (st && FK.shakeRolls(st, me.pid)) A.froll(); });
+    toast(on ? 'Shake your phone to roll!' : 'This phone can’t use shake to roll. Tap Roll instead.');
+    render(true);
+  },
   bback() { if (Bip.act('bback', null, st, me.pid, m => room?.send(m))) { buzz(15); render(); } },
   bet(key) {
     if (leftMs() === 0) return;
@@ -462,12 +665,19 @@ const A = {
 app.addEventListener('input', e => {
   if (e.target.id === 'nameIn') draft.name = e.target.value;
   if (e.target.id === 'clueIn') { DA.draft.word = e.target.value; const err = $('#clueErr'); if (err) err.textContent = ''; }
+  FB.typed(e.target);
+  SC.typed(e.target);
 });
 app.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && !b.disabled) A[b.dataset.a](b.dataset.v); });
 document.addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   if (e.target.id === 'codeIn' || e.target.id === 'nameIn') { if (e.key === 'Enter') { e.preventDefault(); e.target.id === 'codeIn' ? A.setCode() : A.join(); } return; }
   if (e.target.id === 'clueIn') { if (e.key === 'Enter') { e.preventDefault(); A.dclue(); } return; }
+  if (e.target.id === 'scguess') { if (e.key === 'Enter') { e.preventDefault(); A.scsend(); } return; }
+  if (e.target.classList?.contains('fbin')) {
+    if (e.key === 'Enter') { e.preventDefault(); const next = $(`.fbin[data-i="${Number(e.target.dataset.i) + 1}"]`); next ? next.focus() : A.fbsend(); }
+    return;
+  }
   if (!$('.keys')) return;
   if (/^[0-9.]$/.test(e.key)) press(e.key);
   else if (e.key === 'Backspace') A.del();
