@@ -80,12 +80,42 @@ html.fairy{background:linear-gradient(#1f174a,#42307f) fixed}
 .bpiles.holding>div:not(.held) .bcard{width:min(4.4rem,17vw)}
 .bpiles .held .bcard{width:min(7.2rem,28vw)}
 .bpiles .held>span:first-child{font:900 .85rem ui-rounded,"Nunito",var(--font);letter-spacing:.06em}
-.bcard.float{animation:float 2.4s ease-in-out infinite}
+.bcard.float,.gcard.float{animation:float 2.4s ease-in-out infinite}
 @keyframes float{50%{transform:translateY(-3px)}}
 .fbtn.back{background:#A8DBFF;font-size:.95rem;min-height:2.4rem}
 .flying{position:fixed;z-index:40;pointer-events:none;border-radius:9%;filter:drop-shadow(0 .4rem .5rem rgba(0,0,0,.4));transition:left .42s cubic-bezier(.3,1.2,.5,1),top .42s cubic-bezier(.3,1.2,.5,1),width .42s,height .42s,transform .42s}
 .fbtn{min-height:2.6rem;padding:0 .9rem;border-radius:.8rem;background:#FF9EAE;color:var(--ink);font:900 1.1rem ui-rounded,"SF Pro Rounded","Nunito",var(--font);cursor:pointer;box-shadow:inset 0 0 0 2px rgba(255,255,255,.5)}
 .bfoot{display:flex;justify-content:space-between;width:100%;max-width:26rem;font-size:1.05rem;font-weight:800;opacity:.8}
+/* Golf: a sunny fairway, big playing cards. Card faces match the TV (App/Golf/GolfCardArt.swift). */
+html.fairway{background:linear-gradient(#8FD3F5,#7DD36E 45%,#3E9A44) fixed}
+#app.fairway{gap:.8rem;justify-content:flex-start;padding-top:calc(env(safe-area-inset-top) + .8rem)}
+.ghead{display:flex;justify-content:space-between;align-items:flex-start;width:100%;font-family:ui-rounded,"SF Pro Rounded","Nunito",var(--font);text-shadow:0 1px 2px rgba(0,0,0,.35)}
+.ghead b{display:block;font-size:1.7rem;font-weight:900;line-height:1.1}
+.ghead span,.ghead small{display:block;color:#1F5A2E;font-weight:800;text-shadow:none}
+.gme{text-align:right}.gme b{font-size:1.8rem}
+.gout{margin:0;padding:.3rem .9rem;border-radius:1rem;background:#FF4D5E;font-weight:900}
+.gpiles{display:flex;align-items:center;gap:.7rem}
+.gpile{display:flex;flex-direction:column;align-items:center;gap:.2rem;background:none;border:0;padding:0;color:#1F5A2E;font:800 .9rem ui-rounded,"Nunito",var(--font);cursor:pointer}
+.gpile:disabled{cursor:default}.gpile .gcard{width:min(4.6rem,19vw)}
+.gpile.held .gcard{width:min(5.4rem,22vw)}.gpile.held.none{opacity:.35}
+.garrow{font-size:1.6rem;font-weight:900;opacity:.8}
+.ghand{display:grid;grid-template-columns:repeat(3,1fr);gap:.7rem;width:100%;max-width:22rem}
+.gslot{display:block;background:none;border:0;padding:0;cursor:pointer}.gslot .gcard{width:100%}
+.ghint{margin:0;text-align:center;font-weight:800;text-shadow:0 1px 2px rgba(0,0,0,.35)}
+.gcard{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;aspect-ratio:1/1.4;border-radius:12%/8.6%;background:#FFFDF6;color:#1E1A2E;box-shadow:0 .25rem 0 rgba(0,0,0,.25),inset 0 0 0 1px #D8CFBF;font-family:ui-rounded,"SF Pro Rounded","Nunito",sans-serif;container-type:inline-size;transition:transform .15s,box-shadow .15s}
+.gcard.red{color:#D9283A}
+.gcard b{font-size:52cqw;font-weight:900;line-height:1;margin-top:-6%}
+.gcard em{font-style:normal;font-size:30cqw;line-height:1}
+.gcard small{position:absolute;right:7%;bottom:5%;padding:0 .35em;border-radius:1em;background:#8A8070;color:#fff;font-size:13cqw;font-weight:900}
+.gcard small.neg{background:#1F8A4C}.gcard small.zero{background:#2E7FD0}
+.gcard.back{background:repeating-linear-gradient(-55deg,#3FA35C 0 8%,#2E8B4A 8% 16%);box-shadow:0 .25rem 0 rgba(0,0,0,.25),inset 0 0 0 .2rem #2E8B4A,inset 0 0 0 .35rem rgba(255,255,255,.85)}
+.gcard.back i{width:42%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,#C9D3CC 6%,transparent 7%),radial-gradient(circle at 65% 45%,#C9D3CC 6%,transparent 7%),radial-gradient(circle at 40% 70%,#C9D3CC 6%,transparent 7%),#fff;box-shadow:0 .15rem 0 rgba(0,0,0,.2)}
+.gcard.empty{background:none;box-shadow:inset 0 0 0 .2rem rgba(255,255,255,.6)}
+.gcard.glow{box-shadow:0 0 0 .22rem #FFD23F,0 .2rem 1rem #FFD23F}
+.gcard.pair{box-shadow:0 0 0 .2rem #fff,0 .25rem 0 rgba(0,0,0,.25)}
+.gcard.turning{animation:gturn .5s ease-in-out infinite alternate}
+@keyframes gturn{to{transform:scaleX(.15)}}
+.btn.fairway{--c:#46C35A;--side:#1F6B3A}
 /* Farkle: a volcano at dusk, big friendly dice. */
 html.lava{background:linear-gradient(#1A0B38,#55205E 55%,#A8402A) fixed}
 #app.lava{gap:.9rem;justify-content:flex-start;padding-top:calc(env(safe-area-inset-top) + .8rem)}
@@ -267,6 +297,7 @@ import * as LT from '../losttourist/phone.js';
 import * as FB from '../fishbowl/phone.js';
 import * as SC from '../scribble/phone.js';
 import * as MS from '../moonshot/phone.js';
+import * as GL from '../golf/phone.js';
 
 const $ = s => document.querySelector(s), app = $('#app'), tab = store('sessionStorage');
 const HOST_GONE = 12000; // hosts send something every 4 seconds
@@ -360,6 +391,7 @@ function onMsg(m) {
   if (st.phase === 'reveal' && st.res?.gains[me.pid] && partied !== st.round) { partied = st.round; buzz([80, 60, 140]); party(); }
   if (st.game === 'doubleagent') for (const n of DA.news(st, me.pid)) { toast(n.text); if (n.good) buzz([40, 40, 80]); }
   if (st.game === 'losttourist') for (const n of LT.news(st, me.pid)) { toast(n.text); if (n.good) buzz([40, 50, 40]); if (n.party) { buzz([60, 40, 120]); party(); } }
+  if (st.game === 'golf') for (const n of GL.news(st, me.pid)) { toast(n.text); if (n.good) buzz([40, 50, 40]); if (n.party) { buzz([60, 40, 120]); party(); } }
   if (st.game === 'moonshot') for (const n of MS.news(st, me.pid)) { toast(n.text); if (n.good) buzz([40, 50, 40]); if (n.party) { buzz([60, 40, 120]); party(); } }
   if (st.game === 'scribble') for (const n of SC.news(st, me.pid)) { toast(n.text); if (n.good) buzz([40, 50, 40]); if (n.party) { buzz([60, 40, 120]); party(); } }
   if (st.game === 'fishbowl') for (const n of FB.news(st, me.pid)) { toast(n.text); if (n.good) buzz([40, 50, 40]); if (n.party) { buzz([60, 40, 120]); party(); } }
@@ -486,6 +518,10 @@ function screen() {
     if (st.phase === 'end') return ['fbend', st.endStage === 'awards' ? awardScreen(p) : placeScreen(p)];
     return ['fbplay', FB.playScreen(st, me.pid, code)];
   }
+  if (st.game === 'golf' && st.phase !== 'lobby') {
+    if (st.phase === 'end') return ['glend', st.endStage === 'awards' ? awardScreen(p) : GL.placeScreen(st, p, title, char, say)];
+    return ['glplay', GL.playScreen(st, me.pid)];
+  }
   if (st.game === 'moonshot' && st.phase !== 'lobby') {
     if (st.phase === 'end') return ['msend', st.endStage === 'awards' ? awardScreen(p) : placeScreen(p)];
     return ['msplay', MS.playScreen(st, me.pid, code)];
@@ -541,6 +577,8 @@ function render(force) {
     app.classList.toggle('aquarium', key === 'fbplay');
     document.documentElement.classList.toggle('aquarium', key === 'fbplay');
     if (key === 'fbplay') FB.restore(...fbAt);
+    app.classList.toggle('fairway', key === 'glplay');
+    document.documentElement.classList.toggle('fairway', key === 'glplay');
     app.classList.toggle('space', key === 'msplay');
     document.documentElement.classList.toggle('space', key === 'msplay');
     app.classList.toggle('sketch', key === 'scplay');
@@ -642,6 +680,8 @@ const A = {
   fbank() { if (FK.act('fbank', null, st, me.pid, m => room?.send(m))) { buzz(40); render(); } },
   ...Object.fromEntries(['lthide', 'ltcross', 'ltaccusing', 'ltguessing', 'ltcancel', 'ltaccuse', 'ltvote', 'ltsuspect', 'ltguess'].map(a =>
     [a, v => { if (LT.act(a, v, st, me.pid, code, m => room?.send(m))) { buzz(['ltaccuse', 'ltvote', 'ltsuspect', 'ltguess'].includes(a) ? 40 : 10); render(); } }])),
+  ...Object.fromEntries(['gdeck', 'gpile', 'gslot', 'gtoss'].map(a =>
+    [a, v => { if (GL.act(a, v, st, me.pid, m => room?.send(m))) { buzz(a === 'gslot' ? 20 : 12); render(); } }])),
   ...Object.fromEntries(['mbid', 'mlock', 'mcard', 'mplay'].map(a =>
     [a, v => { if (MS.act(a, v, st, me.pid, code, m => room?.send(m))) { buzz(['mlock', 'mplay'].includes(a) ? 40 : 10); render(); } }])),
   ...Object.fromEntries(['sccolor', 'scwidth', 'scundo', 'scclear', 'scdone', 'scsend', 'scfav'].map(a =>
