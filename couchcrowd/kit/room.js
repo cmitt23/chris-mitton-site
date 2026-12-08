@@ -6,9 +6,11 @@ export const SB_KEY = 'sb_publishable_LbOwXiTSW624JK01LeGYBw_dWge6qS0'; // publi
 export const MAX_PLAYERS = 12;
 const CODE_ABC = 'BCDFGHJKLMNPQRSTVWXZ'; // no vowels → no accidental words
 
+/** Where these pages live: '/couchcrowd' on chris-mitton.com, '' on couchcrowd.tv (its own domain). */
+export const BASE = location.pathname.startsWith('/couchcrowd') ? '/couchcrowd' : '';
 /** What people type in, and where the QR code goes. */
-export const JOIN_HOST = location.host.replace(/^www\./, '') + '/couchcrowd';
-export const joinURL = code => `${location.origin}/couchcrowd/join/?r=${code}`;
+export const JOIN_HOST = location.host.replace(/^www\./, '') + BASE;
+export const joinURL = code => `${location.origin}${BASE}/join/?r=${code}`;
 
 export const newId = () => 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 export const newCode = () => Array.from({ length: 4 }, () => CODE_ABC[Math.floor(Math.random() * CODE_ABC.length)]).join('');
