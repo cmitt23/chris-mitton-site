@@ -28,6 +28,8 @@ export const store = (area = 'localStorage') => ({
 
 /** The Cloudflare relay. A page opened from this Mac can point at a local copy with ?rooms=ws://localhost:8799 */
 const ROOMS = (q => q && /^ws:\/\/localhost:\d+$/.test(q) ? q : 'wss://couchcrowd.tv')(new URLSearchParams(location.search).get('rooms'));
+/** Couch Crowd's server (same place): POST {API}/ballpark is Ballpark's question library. */
+export const API = ROOMS.replace(/^ws/, 'http') + '/api';
 
 /**
  * Join a room. Returns {send, close, presence}.

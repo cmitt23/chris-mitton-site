@@ -56,7 +56,7 @@ dialog cc-block{height:3rem;margin:0 auto 1rem}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.5.2/qrcode.js"></script>
 <script type="module">
-import { SB_URL, SB_KEY, openRoom, newId, newCode, esc, store, keepAwake, MAX_PLAYERS } from '../kit/room.js';
+import { API, openRoom, newId, newCode, esc, store, keepAwake, MAX_PLAYERS } from '../kit/room.js';
 import { W, H } from '../kit/scenery.js';
 import { loadWords } from '../kit/words.js';
 import { Sound } from '../kit/sound.js';
@@ -192,8 +192,8 @@ async function api(body, timeout = 180000) {
   if (DEMO) return { error: 'Using built-in questions (demo).' };
   const stop = new AbortController(), timer = setTimeout(() => stop.abort(), timeout);
   try {
-    const r = await fetch(SB_URL + '/functions/v1/ballpark', { method: 'POST', signal: stop.signal,
-      headers: { 'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY }, body: JSON.stringify({ ...body, hostId: me.hostId }) });
+    const r = await fetch(API + '/ballpark', { method: 'POST', signal: stop.signal,
+      headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, hostId: me.hostId }) });
     const j = await r.json().catch(() => ({}));
     return r.ok ? j : { error: j.error || 'Server error ' + r.status, limited: !!j.limited };
   } catch (e) { return { error: 'Can’t reach the question server.' }; } finally { clearTimeout(timer); }
