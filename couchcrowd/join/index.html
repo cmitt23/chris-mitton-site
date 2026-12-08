@@ -142,6 +142,10 @@ span.fpick{cursor:default}
 .fkept{display:flex;align-items:center;gap:.4rem;font-weight:800;margin-top:auto}
 .frow{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;width:100%}
 .btn.lava{--c:#FF7A2F;--side:#9B3A12}
+.fhead b.fxclock{display:grid;place-items:center;flex:none;width:3.4rem;height:3.4rem;border-radius:50%;border:.3rem solid #FFE14D;font-size:1.5rem;line-height:1;font-variant-numeric:tabular-nums}
+.fhead b.fxclock.low{border-color:#FF4D5E;color:#FF8A7A}
+.fxlast{font:900 1.3rem ui-rounded,"Nunito",var(--font);color:#FFE14D;margin:0}
+span.fpick.dim{opacity:.55}
 html.postcard{background:linear-gradient(#2D5A9E,#6E8FBF 45%,#E9D9B4) fixed}
 #app.postcard{gap:.7rem;justify-content:flex-start;padding-top:calc(env(safe-area-inset-top) + .8rem)}
 .lt-card{display:flex;flex-direction:column;align-items:center;gap:.2rem;width:100%;padding:1rem;border-radius:14px;background:#FBF6E8;color:#3A2A1E;border:4px dashed #C8402F;font:800 1.05rem ui-rounded,"Nunito",var(--font);cursor:pointer}
@@ -298,6 +302,7 @@ import * as FB from '../fishbowl/phone.js';
 import * as SC from '../scribble/phone.js';
 import * as MS from '../moonshot/phone.js';
 import * as GL from '../golf/phone.js';
+import * as FX from '../farkleflash/phone.js';
 
 const $ = s => document.querySelector(s), app = $('#app'), tab = store('sessionStorage');
 const HOST_GONE = 12000; // hosts send something every 4 seconds
@@ -396,6 +401,7 @@ function onMsg(m) {
   if (st.game === 'scribble') for (const n of SC.news(st, me.pid)) { toast(n.text); if (n.good) buzz([40, 50, 40]); if (n.party) { buzz([60, 40, 120]); party(); } }
   if (st.game === 'fishbowl') for (const n of FB.news(st, me.pid)) { toast(n.text); if (n.good) buzz([40, 50, 40]); if (n.party) { buzz([60, 40, 120]); party(); } }
   if (st.game === 'liarsdice') for (const n of LD.news(st, me.pid)) { toast(n.text); if (n.good) buzz([40, 50, 40]); if (n.party) { buzz([60, 40, 120]); party(); } }
+  if (st.game === 'farkleflash') for (const n of FX.news(st, me.pid)) { toast(n.text); if (n.good) buzz([40, 50, 40]); if (n.party) { buzz([60, 40, 120]); party(); } }
   if (st.game === 'farkle') for (const n of FK.news(st, me.pid)) { toast(n.text); if (n.good) buzz([40, 50, 40]); if (n.party) { buzz([60, 40, 120]); party(); } }
   if (st.game === 'bippity') {
     for (const n of Bip.news(st, me.pid)) { toast(n.text); if (n.party) { buzz([60, 40, 120]); party(); } }
@@ -510,6 +516,10 @@ function screen() {
     if (st.phase === 'end') return ['fend', st.endStage === 'awards' ? awardScreen(p) : placeScreen(p)];
     return ['fplay', FK.playScreen(st, me.pid)];
   }
+  if (st.game === 'farkleflash' && st.phase !== 'lobby') {
+    if (st.phase === 'end') return ['fxend', st.endStage === 'awards' ? awardScreen(p) : placeScreen(p)];
+    return ['fxplay', FX.playScreen(st, me.pid)];
+  }
   if (st.game === 'losttourist' && st.phase !== 'lobby') {
     if (st.phase === 'end') return ['ltend', st.endStage === 'awards' ? awardScreen(p) : placeScreen(p)];
     return ['ltplay', LT.playScreen(st, me.pid, code)];
@@ -568,8 +578,8 @@ function render(force) {
     const spy = key === 'dateams' || key === 'daplay';
     app.classList.toggle('spy', spy);
     document.documentElement.classList.toggle('spy', spy);
-    app.classList.toggle('lava', key === 'fplay');
-    document.documentElement.classList.toggle('lava', key === 'fplay');
+    app.classList.toggle('lava', key === 'fplay' || key === 'fxplay');
+    document.documentElement.classList.toggle('lava', key === 'fplay' || key === 'fxplay');
     app.classList.toggle('saloon', key === 'lplay');
     app.classList.toggle('postcard', key === 'ltplay');
     document.documentElement.classList.toggle('postcard', key === 'ltplay');
@@ -627,6 +637,7 @@ function tick() {
   paintTyped();
   if (st?.game === 'losttourist') LT.tickClock(st);
   if (st?.game === 'fishbowl') FB.tickClock(st);
+  if (st?.game === 'farkleflash') FX.tickClock(leftMs());
   if (st?.game === 'scribble') SC.tickClock(st, me.pid, m => room?.send(m));
   const left = leftMs(), bar = $('#time'), closed = left === 0;
   if (bar) { bar.firstChild.style.width = (st.total ? Math.min(100, left / st.total * 100) : 100) + '%'; bar.classList.toggle('low', left < 6000); }
@@ -678,6 +689,15 @@ const A = {
   fpick(v) { if (FK.act('fpick', v, st, me.pid, m => room?.send(m))) { buzz(12); render(); } },
   froll() { if (FK.act('froll', null, st, me.pid, m => room?.send(m))) { buzz([30, 30, 30]); render(); } },
   fbank() { if (FK.act('fbank', null, st, me.pid, m => room?.send(m))) { buzz(40); render(); } },
+  fxpick(v) { if (FX.act('fxpick', v, st, me.pid, m => room?.send(m))) { buzz(12); render(); } },
+  fxroll() { if (FX.act('fxroll', null, st, me.pid, m => room?.send(m))) { buzz([30, 30, 30]); render(); } },
+  fxbank() { if (FX.act('fxbank', null, st, me.pid, m => room?.send(m))) { buzz(40); render(); } },
+  async fxshake() {
+    const on = await FK.enableShake(() => { if (st?.game === 'farkleflash') { if (FX.shakeRolls(st, me.pid)) A.fxroll(); } else if (st && FK.shakeRolls(st, me.pid)) A.froll(); });
+    FX.setShake(on);
+    toast(on ? 'Shake your phone to roll!' : 'This phone can’t use shake to roll. Tap Roll instead.');
+    render(true);
+  },
   ...Object.fromEntries(['lthide', 'ltcross', 'ltaccusing', 'ltguessing', 'ltcancel', 'ltaccuse', 'ltvote', 'ltsuspect', 'ltguess'].map(a =>
     [a, v => { if (LT.act(a, v, st, me.pid, code, m => room?.send(m))) { buzz(['ltaccuse', 'ltvote', 'ltsuspect', 'ltguess'].includes(a) ? 40 : 10); render(); } }])),
   ...Object.fromEntries(['gdeck', 'gpile', 'gslot', 'gtoss'].map(a =>
@@ -700,7 +720,8 @@ const A = {
     render(true);
   },
   async fshake() {
-    const on = await FK.enableShake(() => { if (st && FK.shakeRolls(st, me.pid)) A.froll(); });
+    const on = await FK.enableShake(() => { if (st?.game === 'farkleflash') { if (FX.shakeRolls(st, me.pid)) A.fxroll(); } else if (st && FK.shakeRolls(st, me.pid)) A.froll(); });
+    FX.setShake(on);
     toast(on ? 'Shake your phone to roll!' : 'This phone can’t use shake to roll. Tap Roll instead.');
     render(true);
   },
