@@ -122,6 +122,8 @@ const canAskShake = () => typeof DeviceMotionEvent !== 'undefined';
 
 /** Turns on shake-to-roll. iPhones ask permission, which needs a tap, so this runs from a button. */
 export async function enableShake(onShake) {
+  // Inside the app, iOS spots the shake and the app passes it on (App/Join/JoinView.swift).
+  if (!shakeOn && window.couchCrowdApp) { addEventListener('couchshake', onShake); return shakeOn = true; }
   if (shakeOn || !canAskShake()) return shakeOn;
   try {
     if (typeof DeviceMotionEvent.requestPermission === 'function' && await DeviceMotionEvent.requestPermission() !== 'granted') return false;

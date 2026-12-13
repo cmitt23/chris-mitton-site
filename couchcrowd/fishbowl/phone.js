@@ -1,4 +1,4 @@
-// Fishbowl Frenzy phone screens, used by couchcrowd/join/. The host (the iPhone app) decides everything:
+// Fishbowl Fever phone screens, used by couchcrowd/join/. The host (the iPhone app) decides everything:
 // this page lets you write your names, start your turn, and clue the names it sends you. Keep it in sync with FishbowlGame.swift.
 //
 // The host's state has `seats`, `teams` ({id: 0|1}), `teamNames`, `scores`, `round` (1–3) with `roundName`/`roundRule`,

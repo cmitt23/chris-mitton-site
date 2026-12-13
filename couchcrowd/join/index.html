@@ -304,7 +304,9 @@ import * as MS from '../moonshot/phone.js';
 import * as GL from '../golf/phone.js';
 import * as FX from '../farkleflash/phone.js';
 
-const $ = s => document.querySelector(s), app = $('#app'), tab = store('sessionStorage');
+const inApp = window.couchCrowdApp === true; // this page is a player's screen inside the Couch Crowd app (App/Join/JoinView.swift)
+// The app keeps who you are for next time. In a browser it's only for this tab, so two tabs can be two players.
+const $ = s => document.querySelector(s), app = $('#app'), tab = store(inApp ? 'localStorage' : 'sessionStorage');
 const HOST_GONE = 12000; // hosts send something every 4 seconds
 
 let code = cleanCode(new URLSearchParams(location.search).get('r'));
@@ -775,6 +777,11 @@ function party() {
 }
 
 keepAwake();
+if (inApp) { // shake to roll just works: the app needs no permission for it
+  FK.enableShake(() => { if (st?.game === 'farkleflash') { if (FX.shakeRolls(st, me.pid)) A.fxroll(); } else if (st?.game === 'farkle' && FK.shakeRolls(st, me.pid)) A.froll(); });
+  FX.setShake(true);
+  LD.enableShake(() => { if (st?.game === 'liarsdice' && LD.shakeRolls(st, me.pid)) A.lroll(); });
+}
 if (code.length === 4) connect(); else render();
 </script>
 </body>

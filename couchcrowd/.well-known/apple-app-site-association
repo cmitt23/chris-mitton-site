@@ -1,0 +1,13 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["339RW98UVC.com.chrismitton.CouchCrowd"],
+        "components": [
+          { "/": "/join/", "?": { "r": "????" }, "comment": "The QR code on the TV: join a room in the app" },
+          { "/": "/join", "?": { "r": "????" }, "comment": "The same link without the slash" }
+        ]
+      }
+    ]
+  }
+}
