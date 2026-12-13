@@ -176,6 +176,7 @@ html.aquarium{background:linear-gradient(#0E3B5C,#1C8C9E 55%,#6FD3C9) fixed}
 html.sketch{background:linear-gradient(#3F7FE0,#6C5CE7) fixed}
 #app.sketch{gap:.6rem;justify-content:flex-start;padding-top:calc(env(safe-area-inset-top) + .8rem)}
 .sc-word{width:100%;padding:.5rem .8rem;border-radius:14px;background:#FFFCF2;color:#2B2D42;font:900 1.7rem/1.1 ui-rounded,"Nunito",var(--font);text-align:center;box-shadow:0 5px 0 rgba(0,0,0,.25);overflow-wrap:anywhere}
+.sc-hurry{color:#FFB0A0;animation:schurry 1s infinite}@keyframes schurry{50%{transform:scale(1.2)}}
 .sc-pad{width:100%;aspect-ratio:4/3;border-radius:14px;background:#FFFCF2;box-shadow:0 0 0 3px #1A0B33,0 6px 0 rgba(0,0,0,.25);touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 .sc-colors{display:flex;gap:.35rem;justify-content:center;flex-wrap:wrap;width:100%}
 .sc-color{width:2.3rem;height:2.3rem;border-radius:50%;background:var(--ink);border:3px solid #1A0B33;cursor:pointer;transition:transform .12s}
@@ -200,7 +201,7 @@ html.saloon{background:linear-gradient(#1C2350,#7A3A6A 55%,#B56A45) fixed}
 .lcup{display:grid;place-items:center;width:min(3.4rem,15vw);aspect-ratio:1;border-radius:20%;background:#5A2C12;color:rgba(255,255,255,.6);font:900 1.6rem ui-rounded,"Nunito",var(--font)}
 .lshaker{font-size:5rem;animation:lshake .35s ease-in-out infinite alternate}
 @keyframes lshake{from{transform:rotate(-14deg)}to{transform:rotate(14deg)}}
-@media (prefers-reduced-motion:reduce){.lshaker{animation:none}}
+@media (prefers-reduced-motion:reduce){.lshaker,.sc-hurry{animation:none}}
 .lbid{display:flex;flex-direction:column;align-items:center;font:800 1.05rem ui-rounded,"Nunito",var(--font)}
 .lbid>div{display:flex;align-items:center;gap:.6rem}.lbid b{font:900 2.8rem ui-rounded,"Nunito",var(--font);color:#FFE14D}
 .lfaces{display:flex;gap:.35rem;justify-content:center}

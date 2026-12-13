@@ -3,7 +3,7 @@
 // Keep it in sync with ScribbleGame.swift and ScribbleInk.swift.
 //
 // The host's state has `round`/`rounds`, `seats`, `step`/`steps`, `kind` ("draw" or "guess"), `clock` (seconds left), `running`, `closing`
-// (time's up, a few seconds' grace), `done` (who has finished this page), and during the flipbook `book`/`books`, `page`
+// (time's up: this page hands in whatever is on it, and the host waits a few seconds for it), `done` (who has finished this page), and during the flipbook `book`/`books`, `page`
 // and `current` ({owner, prompt, pages:[{kind, by, text}], favorite, survived}).
 // Private messages: {t:"secret", to, code, data:{step, kind, book, rd, text?, drawing?, prompt?}} is your page to work on.
 // (`rd` is the round. It isn't called `round` because Lost Tourist takes any secret with one.)
@@ -19,6 +19,7 @@ let task = null;      // {code, step, kind, book, text, drawing, prompt}
 const pad = { key: null, strokes: [], live: null, color: 0, width: 1, guess: '', sent: null, sentAt: 0, payload: null, finger: null };
 let changed = null;    // redraws the page
 let seenEvent = null;
+let buzzed = '';       // the last countdown second this phone buzzed for
 let clockAt = { at: 0, clock: 0, seq: -1 };
 
 const nameOf = (st, id) => { const p = st.players.find(x => x.id === id); return p ? (p.name || '').trim() || 'Someone' : 'Someone'; };
@@ -207,13 +208,30 @@ export function drawing(st, me, code) {
 export function tickClock(st, me, send) {
   if (st?.game !== 'scribble' || st.phase !== 'sketch') return;
   const el = document.getElementById('scclock');
-  if (el) { const s = (st.closing ? 0 : secondsLeft(st)) + 's'; if (el.textContent !== s) el.textContent = s; }
+  const left = st.closing ? 0 : secondsLeft(st), mine = st.seats.includes(me) && !finished(st, me);
+  if (el) { const s = left + 's'; if (el.textContent !== s) el.textContent = s; el.classList.toggle('sc-hurry', mine && left <= 5); }
+  // The TV beeps through the last five seconds. A phone that still has the page buzzes along.
+  if (mine && st.running && left > 0 && left <= 5) { const b = `${st.round}-${st.step}-${left}`; if (b !== buzzed) { buzzed = b; try { navigator.vibrate?.(20); } catch (e) {} } }
+  if (mine && !st.paused && (st.closing || (st.running && left === 0))) handIn(st, me, send);
   const w = document.getElementById('scwait');
   if (w) w.textContent = waitText(st);
-  if (pad.sent && pad.sent === pad.key && pad.payload && !st.done?.includes(me) && Date.now() - pad.sentAt > 3000 && st.step === pad.payload.step && st.round === pad.payload.round) {
+  if (pad.sent && pad.sent === pad.key && pad.payload && !st.done?.includes(me) && Date.now() - pad.sentAt > (st.closing ? 1000 : 3000) && st.step === pad.payload.step && st.round === pad.payload.round) {
     pad.sentAt = Date.now();
     send(pad.payload);
   }
+}
+
+/** Time's up: whatever is drawn or typed goes in as it is, so an unfinished page is never swapped for a blank one. */
+function handIn(st, me, send) {
+  const k = keyOf(st, st.code);
+  if (!k || k !== pad.key) return;
+  const el = document.getElementById('scguess');
+  if (el) pad.guess = el.value;
+  if (pad.live) { pad.strokes.push(pad.live); pad.live = null; } // a line the finger is still drawing counts too
+  pad.payload = { t: 'page', pid: me, step: st.step, round: st.round, ...(task.kind === 'draw' ? { draw: encode(pad.strokes) } : { text: pad.guess.trim().slice(0, 40) }) };
+  pad.sent = k; pad.sentAt = Date.now();
+  send(pad.payload);
+  changed?.();
 }
 
 export function typed(el) { if (el.id === 'scguess') { pad.guess = el.value; return true; } return false; }
@@ -267,7 +285,7 @@ export function news(st, me) {
   const out = [];
   for (const e of events) {
     if (e.id <= seenEvent || e.ago > 5000) continue;
-    if (e.k === 'timeup' && !st.done?.includes(me)) out.push({ text: 'Time’s up! Finish up quick!' });
+    if (e.k === 'timeup' && st.seats.includes(me) && !st.done?.includes(me)) out.push({ text: 'Time’s up! Passing on what you’ve got.' });
     if (e.k === 'fav' && e.pid === me) out.push({ text: 'Your page got picked! +2', good: true, party: true });
     if (e.k === 'survived' && st.current?.pages?.some(p => p.by === me)) out.push({ text: 'Your chain made it home! +1', good: true });
   }
