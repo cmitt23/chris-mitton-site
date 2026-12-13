@@ -2,10 +2,11 @@
 // this page lets you draw on a sketch pad, guess the drawing you're handed, and pick a favorite page in your own book.
 // Keep it in sync with ScribbleGame.swift and ScribbleInk.swift.
 //
-// The host's state has `seats`, `step`/`steps`, `kind` ("draw" or "guess"), `clock` (seconds left), `running`, `closing`
+// The host's state has `round`/`rounds`, `seats`, `step`/`steps`, `kind` ("draw" or "guess"), `clock` (seconds left), `running`, `closing`
 // (time's up, a few seconds' grace), `done` (who has finished this page), and during the flipbook `book`/`books`, `page`
 // and `current` ({owner, prompt, pages:[{kind, by, text}], favorite, survived}).
-// Private messages: {t:"secret", to, code, data:{step, kind, book, text?, drawing?, prompt?}} is your page to work on.
+// Private messages: {t:"secret", to, code, data:{step, kind, book, rd, text?, drawing?, prompt?}} is your page to work on.
+// (`rd` is the round. It isn't called `round` because Lost Tourist takes any secret with one.)
 // A drawing is [[color, width, x0, y0, x1, y1, ...], ...] on a 1000 × 750 page.
 import { esc } from '../kit/room.js';
 
@@ -15,7 +16,8 @@ const WIDTHS = [6, 13, 28];
 const MAX_POINTS = 3900;
 
 let task = null;      // {code, step, kind, book, text, drawing, prompt}
-const pad = { key: null, strokes: [], live: null, color: 0, width: 1, guess: '', sent: null, sentAt: 0, payload: null };
+const pad = { key: null, strokes: [], live: null, color: 0, width: 1, guess: '', sent: null, sentAt: 0, payload: null, finger: null };
+let changed = null;    // redraws the page
 let seenEvent = null;
 let clockAt = { at: 0, clock: 0, seq: -1 };
 
@@ -28,7 +30,7 @@ export function message(m, me, code) {
   return true;
 }
 
-function keyOf(st, code) { return task && task.code === code && task.step === st.step ? `${code}-${st.step}-${task.book}` : null; }
+function keyOf(st, code) { return task && task.code === code && task.step === st.step && task.rd === st.round ? `${code}-${st.round}-${st.step}-${task.book}` : null; }
 
 /** A new page (or a new game) starts with a clean pad. */
 function fresh(st, code) {
@@ -50,7 +52,7 @@ const waitText = (st) => { const left = st.seats.length - (st.done?.length || 0)
 
 export function playScreen(st, me, code) {
   fresh(st, code);
-  if (!st.seats.includes(me)) return `<cc-char class="big" av="${avOf(st, me)}" mood="happy"></cc-char><div class="say">Watch the TV!</div><div class="say small">You’ll be in the next game.</div>`;
+  if (!st.seats.includes(me)) return `<cc-char class="big" av="${avOf(st, me)}" mood="happy"></cc-char><div class="say">Watch the TV!</div><div class="say small">You’ll be in the next ${st.rounds && st.round < st.rounds ? 'round' : 'game'}.</div>`;
   if (st.phase === 'sketch') return sketchScreen(st, me, code);
   if (st.phase === 'reveal') {
     const owner = st.current?.owner;
@@ -59,12 +61,18 @@ export function playScreen(st, me, code) {
       <div class="say small">Watch the TV!</div>`;
   }
   if (st.phase === 'pick') return pickScreen(st, me);
+  if (st.phase === 'scores') {
+    const mine = st.players.find(p => p.id === me)?.score ?? 0, place = 1 + st.players.filter(p => p.score > mine).length;
+    return `<cc-char class="big" av="${avOf(st, me)}" mood="happy"></cc-char><cc-block text="${mine} POINT${mine === 1 ? '' : 'S'}" look="gold"></cc-block>
+      <div class="say small">${place === 1 ? 'You’re in the lead!' : `You’re in place ${place}.`} Round ${st.round + 1} is next.</div>`;
+  }
   return `<div class="say">Watch the TV!</div>`;
 }
 
 function sketchScreen(st, me, code) {
-  const head = `<div class="fhead sc-head"><div><b>Page ${st.step + 1} of ${st.steps}</b></div>
-    <div class="fme"><small>${st.closing ? 'Time’s up!' : 'Time'}</small><b id="scclock">${st.closing ? '0s' : secondsLeft(st) + 's'}</b></div></div>`;
+  // tickClock fills in the seconds. They can't be in here, or the pad would be rebuilt every time they change.
+  const head = `<div class="fhead sc-head"><div><b>Page ${st.step + 1} of ${st.steps}</b>${st.rounds ? `<small>Round ${st.round} of ${st.rounds}</small>` : ''}</div>
+    <div class="fme"><small>${st.closing ? 'Time’s up!' : 'Time'}</small><b id="scclock"></b></div></div>`;
   if (finished(st, me)) {
     return `${head}<cc-char class="big" av="${avOf(st, me)}" mood="happy"></cc-char><cc-block text="PASSED IT ON!" look="gold"></cc-block>
       <div class="say small" id="scwait">${waitText(st)}</div>`;
@@ -139,44 +147,70 @@ export function mount(root, st, onChange, guessAt) {
   const guess = root.querySelector('#scguess');
   if (guess && guess.value !== pad.guess) guess.value = pad.guess;
   if (guess && guessAt != null) { guess.focus(); try { guess.setSelectionRange(guessAt, guessAt); } catch (e) {} }
+  changed = onChange;
   const cv = root.querySelector('#scpad');
   if (!cv) return;
   paint(cv, pad.strokes.concat(pad.live ? [pad.live] : []));
-  if (cv.dataset.bound) return;
-  cv.dataset.bound = '1';
-  const at = (e) => { const r = cv.getBoundingClientRect(); return [Math.max(0, Math.min(1000, (e.clientX - r.left) / r.width * 1000)), Math.max(0, Math.min(750, (e.clientY - r.top) / r.height * 750))]; };
+  // Stop the phone's own long-press (text selection, magnifier, menus) from taking over a finger that's holding still.
+  cv.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
+  cv.addEventListener('contextmenu', e => e.preventDefault());
   cv.addEventListener('pointerdown', e => {
-    if (points() >= MAX_POINTS) return;
-    e.preventDefault(); cv.setPointerCapture?.(e.pointerId);
-    pad.live = { c: pad.color, w: pad.width, pts: [at(e)] };
+    // One finger draws at a time: a second finger or a resting palm must not join its line.
+    if (pad.live || points() >= MAX_POINTS) return;
+    const p = spot(cv, e);
+    if (!p) return;
+    e.preventDefault();
+    try { cv.setPointerCapture(e.pointerId); } catch (err) {}
+    pad.finger = e.pointerId;
+    pad.live = { c: pad.color, w: pad.width, pts: [p] };
     paint(cv, pad.strokes.concat([pad.live]));
   });
-  cv.addEventListener('pointermove', e => {
-    if (!pad.live || points() >= MAX_POINTS) return;
-    e.preventDefault();
-    const p = at(e), l = pad.live.pts[pad.live.pts.length - 1];
-    if (Math.hypot(p[0] - l[0], p[1] - l[1]) < 5) return;
+  listen();
+}
+
+/** Where a touch is on the 1000 × 750 page, or null if the pad isn't on the screen (it has no size then). */
+function spot(cv, e) {
+  const r = cv.getBoundingClientRect();
+  if (!cv.isConnected || r.width < 1 || r.height < 1) return null;
+  return [Math.max(0, Math.min(1000, (e.clientX - r.left) / r.width * 1000)), Math.max(0, Math.min(750, (e.clientY - r.top) / r.height * 750))];
+}
+
+/** Moves and lifts are heard on the whole page, so a stroke always finishes, even off the edge of the pad. */
+let listening = false;
+function listen() {
+  if (listening) return;
+  listening = true;
+  window.addEventListener('pointermove', e => {
+    const cv = document.getElementById('scpad');
+    if (!pad.live || e.pointerId !== pad.finger || !cv) return;
+    const p = spot(cv, e), l = pad.live.pts[pad.live.pts.length - 1];
+    if (!p || points() >= MAX_POINTS || Math.hypot(p[0] - l[0], p[1] - l[1]) < 5) return;
     pad.live.pts.push(p);
     paint(cv, pad.strokes.concat([pad.live]));
   });
-  const end = () => {
-    if (!pad.live) return;
-    const first = !pad.strokes.length;
-    pad.strokes.push(pad.live); pad.live = null;
-    if (first) onChange?.();
+  const end = e => {
+    if (!pad.live || e.pointerId !== pad.finger) return;
+    pad.strokes.push(pad.live);
+    pad.live = null;
+    changed?.(); // catch up on anything that waited for the finger to lift
   };
-  cv.addEventListener('pointerup', end);
-  cv.addEventListener('pointercancel', end);
+  window.addEventListener('pointerup', end);
+  window.addEventListener('pointercancel', end);
+}
+
+/** A finger is on the pad. Redrawing the page now would pull the pad out from under it, so the page waits. */
+export function drawing(st, me, code) {
+  return !!pad.live && st?.phase === 'sketch' && keyOf(st, code) === pad.key && !finished(st, me) && !!document.getElementById('scpad');
 }
 
 /** Keeps the clock and the waiting count fresh without redrawing the pad, and sends a page again if the host missed it. */
 export function tickClock(st, me, send) {
   if (st?.game !== 'scribble' || st.phase !== 'sketch') return;
   const el = document.getElementById('scclock');
-  if (el && !st.closing) el.textContent = secondsLeft(st) + 's';
+  if (el) { const s = (st.closing ? 0 : secondsLeft(st)) + 's'; if (el.textContent !== s) el.textContent = s; }
   const w = document.getElementById('scwait');
   if (w) w.textContent = waitText(st);
-  if (pad.sent && pad.sent === pad.key && pad.payload && !st.done?.includes(me) && Date.now() - pad.sentAt > 3000 && st.step === pad.payload.step) {
+  if (pad.sent && pad.sent === pad.key && pad.payload && !st.done?.includes(me) && Date.now() - pad.sentAt > 3000 && st.step === pad.payload.step && st.round === pad.payload.round) {
     pad.sentAt = Date.now();
     send(pad.payload);
   }
@@ -196,7 +230,7 @@ export function act(action, v, st, me, code, send, toast) {
     case 'scclear': pad.strokes = []; repaint(); return true;
     case 'scdone': {
       if (st.phase !== 'sketch' || !k || task.kind !== 'draw' || !pad.strokes.length || finished(st, me)) return false;
-      pad.payload = { t: 'page', pid: me, step: st.step, draw: encode(pad.strokes) };
+      pad.payload = { t: 'page', pid: me, step: st.step, round: st.round, draw: encode(pad.strokes) };
       pad.sent = k; pad.sentAt = Date.now();
       send(pad.payload);
       return true;
@@ -207,7 +241,7 @@ export function act(action, v, st, me, code, send, toast) {
       const text = pad.guess.trim();
       if (st.phase !== 'sketch' || !k || task.kind !== 'guess' || finished(st, me)) return false;
       if (!text) { toast?.('Type a guess first.'); return false; }
-      pad.payload = { t: 'page', pid: me, step: st.step, text: text.slice(0, 40) };
+      pad.payload = { t: 'page', pid: me, step: st.step, round: st.round, text: text.slice(0, 40) };
       pad.sent = k; pad.sentAt = Date.now();
       send(pad.payload);
       return true;

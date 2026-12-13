@@ -176,7 +176,7 @@ html.aquarium{background:linear-gradient(#0E3B5C,#1C8C9E 55%,#6FD3C9) fixed}
 html.sketch{background:linear-gradient(#3F7FE0,#6C5CE7) fixed}
 #app.sketch{gap:.6rem;justify-content:flex-start;padding-top:calc(env(safe-area-inset-top) + .8rem)}
 .sc-word{width:100%;padding:.5rem .8rem;border-radius:14px;background:#FFFCF2;color:#2B2D42;font:900 1.7rem/1.1 ui-rounded,"Nunito",var(--font);text-align:center;box-shadow:0 5px 0 rgba(0,0,0,.25);overflow-wrap:anywhere}
-.sc-pad{width:100%;aspect-ratio:4/3;border-radius:14px;background:#FFFCF2;box-shadow:0 0 0 3px #1A0B33,0 6px 0 rgba(0,0,0,.25);touch-action:none;-webkit-user-select:none;user-select:none}
+.sc-pad{width:100%;aspect-ratio:4/3;border-radius:14px;background:#FFFCF2;box-shadow:0 0 0 3px #1A0B33,0 6px 0 rgba(0,0,0,.25);touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 .sc-colors{display:flex;gap:.35rem;justify-content:center;flex-wrap:wrap;width:100%}
 .sc-color{width:2.3rem;height:2.3rem;border-radius:50%;background:var(--ink);border:3px solid #1A0B33;cursor:pointer;transition:transform .12s}
 .sc-color.on{transform:scale(1.18);border-color:#fff;box-shadow:0 0 0 3px #1A0B33}
@@ -563,7 +563,7 @@ function screen() {
 function render(force) {
   const [key, html] = screen(), p = mine(), picking = key.startsWith('join');
   backdrop(picking ? animal(draft.av).main : p ? animal(p.av).main : undefined);
-  if (force || html !== shown) {
+  if ((force || html !== shown) && !(key === 'scplay' && SC.drawing(st, me.pid, code))) {
     const typing = document.activeElement?.id === 'nameIn', held = document.activeElement?.dataset?.v;
     const clueTyping = document.activeElement?.id === 'clueIn', clueAt = $('#clueIn')?.selectionStart;
     const scAt = document.activeElement?.id === 'scguess' ? document.activeElement.selectionStart : null;
