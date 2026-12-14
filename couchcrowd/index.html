@@ -3,59 +3,216 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#1A0B33">
-<title>Couch Crowd</title>
-<meta name="description" content="Party games for the whole couch. The TV is the board, and your phone is the controller.">
-<meta property="og:title" content="Couch Crowd">
-<meta property="og:description" content="Party games for the whole couch. The TV is the board, and your phone is the controller.">
-<meta property="og:image" content="https://chris-mitton.com/couchcrowd/icon.png">
+<meta name="theme-color" content="#24105E">
+<meta name="apple-itunes-app" content="app-id=6841312981">
+<title>Couch Crowd: party games for your TV</title>
+<meta name="description" content="Eleven party games for game night. The TV is the board, everyone's phone is the controller, and only the host needs the app. Got a code? Join here.">
+<link rel="canonical" href="https://couchcrowd.tv/">
+<meta property="og:title" content="Couch Crowd: party games for your TV">
+<meta property="og:description" content="Eleven party games. The TV is the board, and everyone's phone is the controller.">
+<meta property="og:url" content="https://couchcrowd.tv/">
+<meta property="og:image" content="https://couchcrowd.tv/shots/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&family=Barlow:wght@500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="kit/kit.css">
 <style>
-#scene{position:fixed;inset:0;width:100%;height:100%}
-main{position:relative;min-height:100dvh;max-width:34rem;margin:0 auto;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:1.5rem;
-  padding:calc(env(safe-area-inset-top) + 1.6rem) 1.25rem calc(env(safe-area-inset-bottom) + 1.25rem)}
+html{scroll-behavior:smooth;scroll-padding-top:3.6rem}
+body{background:var(--ink)}
+p,li span,footer{font-family:Barlow,"Avenir Next",system-ui,sans-serif;font-weight:500}
+h2{font-size:clamp(2.6rem,1.6rem + 4vw,4.6rem);line-height:.98;color:var(--cream);text-wrap:balance}
+h3{font-size:1.9rem;line-height:1.05;color:var(--gold)}
+.wrap{width:min(76rem,100%);margin:0 auto;padding-inline:max(1.25rem,env(safe-area-inset-left))}
+
+/* 1. The couch: join here. */
+.hero{position:relative;min-height:calc(100svh - 2.5rem);overflow:hidden;background:#4c1b54;display:flex}
+#scene{position:absolute;inset:0;width:100%;height:100%}
+.hero .in{position:relative;flex:1;max-width:34rem;margin:0 auto;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:1.5rem;
+  padding:calc(env(safe-area-inset-top) + 1.4rem) 1.25rem 1.2rem}
 h1{display:flex;flex-direction:column;align-items:center;gap:.4rem;width:100%}
-h1 cc-block{height:5.6rem}
-form,.game{display:flex;flex-direction:column;align-items:center;gap:.8rem;width:100%}
-.bottom{display:flex;flex-direction:column;gap:1.6rem;width:100%}
+h1 cc-block{height:5.2rem}
+h1+.say,h1 .say{font-size:1.75rem;margin-top:.2rem}
+#join{display:flex;flex-direction:column;align-items:center;gap:.6rem;width:100%}
 .code{display:flex;gap:.8rem;width:100%}
 .code .field{flex:1;min-width:0;text-transform:uppercase;letter-spacing:.14em}
 .code .btn{width:8rem;flex:none}
-.game cc-block{height:3rem}
-/* On a big screen, hosting comes first. On a phone, joining does. */
+#join a{margin-top:.3rem;padding-inline:1.3rem}
+
+/* Follows you down the page, so joining is always one tap away. */
+.bar{position:fixed;inset:0 0 auto;z-index:20;background:#24105E;border-bottom:4px solid var(--ink);padding:calc(env(safe-area-inset-top) + .5rem) 1.25rem .5rem;display:flex;align-items:center;justify-content:space-between;
+  transform:translateY(-110%);visibility:hidden;transition:transform .25s cubic-bezier(.2,.8,.2,1),visibility .25s}
+.bar.on{transform:none;visibility:visible}
+.bar cc-block{height:1.9rem}
+.bar a{display:flex;gap:.5rem}
+
+/* 2. The TV: the room is lit by whatever is on. */
+.room{--glow:#c9402f;position:relative;padding-block:clamp(3rem,5vw,4.5rem) clamp(4rem,8vw,6rem);background:radial-gradient(64rem 44rem at 36% 48%,color-mix(in srgb,var(--glow) 82%,var(--ink)),var(--ink) 92%),var(--ink);transition:--glow .5s}
+@property --glow{syntax:"<color>";inherits:true;initial-value:#c9402f}
+.guide{display:grid;grid-template-columns:minmax(0,1fr) 19rem;gap:clamp(1.5rem,4vw,3.5rem);align-items:start;margin-top:clamp(1.3rem,2.6vw,2.2rem)}
+.set{position:relative;padding-right:13%}
+.tv{--notch:12px;position:relative;background:#0c0518;padding:clamp(8px,1.3vw,16px);clip-path:polygon(var(--notch) 0,calc(100% - var(--notch)) 0,calc(100% - var(--notch)) var(--notch),100% var(--notch),100% calc(100% - var(--notch)),calc(100% - var(--notch)) calc(100% - var(--notch)),calc(100% - var(--notch)) 100%,var(--notch) 100%,var(--notch) calc(100% - var(--notch)),0 calc(100% - var(--notch)),0 var(--notch),var(--notch) var(--notch))}
+.tv img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover}
+.legs{display:flex;justify-content:space-between;padding:0 16%}
+.legs i{width:9%;height:clamp(10px,1.6vw,20px);background:#0c0518}
+.ch{position:absolute;left:5%;top:7%;font-size:clamp(1.4rem,3vw,2.6rem);line-height:1;color:#7CFF9B;background:#0c0518;padding:.15em .35em;opacity:0}
+#static{position:absolute;inset:clamp(8px,1.3vw,16px);width:calc(100% - 2*clamp(8px,1.3vw,16px));height:calc(100% - 2*clamp(8px,1.3vw,16px));image-rendering:pixelated;opacity:0;pointer-events:none}
+.phone{position:absolute;right:0;bottom:-3.4rem;width:20%;background:#0b0616;padding:1.1%;border-radius:clamp(14px,2.4vw,34px);box-shadow:0 0 0 2px #55486f,0 18px 50px #0009}
+.phone img{display:block;width:100%;height:auto;aspect-ratio:1206/2622;border-radius:clamp(11px,2vw,28px)}
+.on-now{margin-top:1.2rem;padding-right:24%;min-height:8.5rem}
+.on-now h3{font-size:clamp(2rem,1.4rem + 2vw,3rem)}
+.on-now p{font-size:1.25rem;line-height:1.4;margin-top:.3rem;max-width:34ch}
+.on-now p+p{font-weight:700;color:var(--cream)}
+.channels{list-style:none;padding:0;display:grid;gap:4px}
+.channels button{width:100%;min-height:2.95rem;padding:.35rem .9rem;background:rgba(255,255,255,.08);color:#fff;display:flex;align-items:center;justify-content:space-between;gap:.6rem;text-align:left;cursor:pointer;touch-action:manipulation}
+.channels b{font-size:1.45rem;font-weight:800;line-height:1}
+.channels span{font-size:1rem;white-space:nowrap;color:#e6d9f2}
+.channels button:hover{background:rgba(255,255,255,.17)}
+.channels button[aria-pressed=true]{background:var(--gold);color:var(--ink)}
+.channels button[aria-pressed=true] span{color:var(--ink);font-weight:700}
+.channels button:focus-visible,footer a:focus-visible,.bar a:focus-visible{outline:4px solid #fff;outline-offset:2px}
+.channels .head{display:flex;justify-content:space-between;padding:0 .9rem .3rem;font:500 1rem Barlow,system-ui,sans-serif;color:#e6d9f2}
+
+/* 3. How a night goes. */
+.how{background:var(--cream);color:var(--ink);padding-block:clamp(4rem,8vw,6.5rem)}
+.how h2,.how h3{color:var(--ink)}
+.how h2{max-width:21ch}
+.steps{list-style:none;padding:0;margin-top:clamp(2rem,4vw,3.2rem);display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(1.8rem,4vw,3.5rem)}
+.steps .art{height:8.5rem;display:flex;align-items:flex-end;gap:.3rem;border-bottom:8px solid var(--ink);margin-bottom:1.1rem}
+.steps p,.facts p{font-size:1.2rem;line-height:1.5;margin-top:.45rem;max-width:36ch}
+.steps cc-char{height:6.4rem} .steps canvas{height:100%;width:auto;image-rendering:pixelated}
+.steps .code-card{font-weight:700;font-size:3.6rem;line-height:1;letter-spacing:.12em;background:#fff;padding:.35rem .3rem .35rem .6rem;margin:0 0 1rem 5px;box-shadow:0 0 0 5px var(--ink)}
+.pix{image-rendering:pixelated}
+
+/* 4. What you need, and the app. */
+.need{padding-block:clamp(4rem,8vw,6.5rem);background:#24105E}
+.facts{display:grid;grid-template-columns:repeat(2,1fr);gap:clamp(1.6rem,3.5vw,2.8rem) clamp(2rem,6vw,5rem);margin-top:clamp(1.8rem,4vw,3rem)}
+.facts p{max-width:44ch;color:#efe6fb}
+.facts a{color:var(--gold)}
+.app{margin-top:clamp(2.6rem,6vw,4.5rem);display:flex;align-items:center;gap:1.6rem;flex-wrap:wrap}
+.app img{width:6.5rem;height:6.5rem}
+.app p{font-size:1.2rem;line-height:1.45;color:#efe6fb;margin-top:.2rem}
+.app .btn{width:auto;padding-inline:1.6rem}
+footer{background:#24105E;border-top:8px solid var(--ink);padding:1.6rem 0 calc(env(safe-area-inset-bottom) + 1.6rem);font-size:1.1rem}
+footer .wrap{display:flex;gap:.4rem 1.8rem;flex-wrap:wrap}
+footer a{color:var(--cream);padding:.6rem 0}
+
 @media (min-width:60rem) and (min-height:36rem){
-  main{max-width:80rem;justify-content:flex-start;gap:2.4rem;padding-top:3vh}
-  h1{flex-direction:row;justify-content:center;gap:2rem}
-  h1 cc-block{height:min(9rem,14vh)}
-  .bottom{flex-direction:row-reverse;align-items:flex-start;justify-content:center;gap:5rem}
-  .bottom>*{width:24rem}
+  .hero .in{max-width:70rem;justify-content:flex-start;gap:min(1.6rem,2.4vh);padding-top:min(3.4rem,5vh)}
+  h1 .name{display:flex;gap:1.8rem}
+  h1 cc-block{height:min(8.5rem,15vh)}
+  h1 .say{font-size:clamp(2rem,4.6vh,2.7rem)}
+  #join{width:30rem}
 }
+@media (max-width:59.99rem){
+  h1 .name{display:flex;flex-direction:column;align-items:center;gap:.4rem}
+  .room{background:radial-gradient(34rem 30rem at 40% 16rem,color-mix(in srgb,var(--glow) 82%,var(--ink)),var(--ink) 95%),var(--ink)}
+  .guide{grid-template-columns:minmax(0,1fr)}
+  .set{padding-right:8%}
+  .phone{bottom:-1.8rem;width:22%}
+  .on-now{min-height:9.4rem}
+  .channels{grid-template-columns:repeat(2,1fr);gap:6px}
+  .channels .head{display:none}
+  .channels button span{display:none}
+  .tv{--notch:8px}
+  .channels b{font-size:1.35rem}
+  .steps{grid-template-columns:1fr} .steps .art{height:7.5rem}
+  .facts{grid-template-columns:1fr}
+}
+@media (max-height:41rem) and (max-width:59.99rem){h1 cc-block{height:4rem}h1 .say{font-size:1.5rem}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
 </head>
 <body>
-<canvas id="scene" aria-hidden="true"></canvas>
-<main>
-  <h1><cc-block text="COUCH"></cc-block><cc-block text="CROWD"></cc-block></h1>
-  <div class="bottom">
+<div class="bar" id="bar">
+  <a href="#top" aria-label="Couch Crowd, back to the top"><cc-block text="COUCH"></cc-block><cc-block text="CROWD"></cc-block></a>
+  <button class="btn small" id="again" type="button">Join a game</button>
+</div>
+
+<main id="top">
+<section class="hero">
+  <canvas id="scene" aria-hidden="true"></canvas>
+  <div class="in">
+    <h1>
+      <span class="name"><cc-block text="COUCH"></cc-block><cc-block text="CROWD"></cc-block></span>
+      <span class="say">Party games for your TV.<br>Your phone is the controller.</span>
+    </h1>
     <form id="join">
       <label class="say" for="code">Got a code?</label>
       <div class="code">
         <input class="field" id="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD">
         <button class="btn">Join</button>
       </div>
+      <a class="btn teal small" href="#games">See the games</a>
     </form>
-    <section class="game">
-      <cc-block text="BALLPARK" look="white" role="heading"></cc-block>
-      <a class="btn teal" href="ballpark/">Host on this screen</a>
-      <a class="link" href="ballpark/classic/">Play with sticky notes</a>
-    </section>
   </div>
+</section>
+
+<section class="room" id="games">
+  <div class="wrap">
+    <h2>Eleven games for one couch</h2>
+    <div class="guide">
+      <div>
+        <div class="set">
+          <div class="tv"><img id="tv" src="shots/ballpark-tv.webp" width="1280" height="720" alt="On the TV: Six pixel-art animals on a teal couch under the question “How many teeth does an adult dog have?”, with everyone’s guesses on little TVs"><canvas id="static" width="96" height="54" aria-hidden="true"></canvas><span class="ch" id="ch" aria-hidden="true"></span></div>
+          <div class="legs" aria-hidden="true"><i></i><i></i></div>
+          <div class="phone"><img id="phone" src="shots/ballpark-phone.webp" width="480" height="1044" alt="A player’s phone during Ballpark"></div>
+        </div>
+        <div class="on-now" aria-live="polite"><h3 id="name">Ballpark</h3><p id="say">Guess the number, then bet on whose guess is closest.</p><p id="players">2–12 players</p></div>
+      </div>
+      <ul class="channels">
+        <li class="head" aria-hidden="true"><span>Game</span><span>Players</span></li>
+        <li><button type="button" data-g="ballpark" style="--glow:#c9402f" data-say="Guess the number, then bet on whose guess is closest." data-alt="Six pixel-art animals on a teal couch under the question “How many teeth does an adult dog have?”, with everyone’s guesses on little TVs" aria-pressed="true"><b>Ballpark</b><span>2–12</span></button></li>
+        <li><button type="button" data-g="scribble" style="--glow:#4b7ff0" data-say="Draw it, guess it, pass it on, and watch it fall apart." data-alt="An open sketchbook: a drawing of a snowman at the beach, and the guess “a ghost on vacation”" aria-pressed="false"><b>Scribble Chain</b><span>3–12</span></button></li>
+        <li><button type="button" data-g="agent" style="--glow:#d63f8c" data-say="Two teams, one-word clues, and 25 words hiding your agents." data-alt="A grid of 25 word cards between a pink team and a teal team, with the clue “Travel, 3”" aria-pressed="false"><b>Double Agent</b><span>4–12</span></button></li>
+        <li><button type="button" data-g="fish" style="--glow:#1ba79b" data-say="The same names for three rounds, with fewer words every time." data-alt="A big fishbowl with a countdown, two team scores and the name “A pirate captain”" aria-pressed="false"><b>Fishbowl Fever</b><span>4–12</span></button></li>
+        <li><button type="button" data-g="lost" style="--glow:#d9a24a" data-say="Everyone knows where you are, except one of you." data-alt="A travel board of 24 places, from Hot Spring to Rainforest Treehouse, with a round timer" aria-pressed="false"><b>Lost Tourist</b><span>3–12</span></button></li>
+        <li><button type="button" data-g="farkle" style="--glow:#ff7a3c" data-say="Six dice. Push your luck, and don’t wake the volcano." data-alt="Players climbing a volcano, with the dice tray and scores beside it" aria-pressed="false"><b>Farkle</b><span>2–12</span></button></li>
+        <li><button type="button" data-g="flash" style="--glow:#e8483f" data-say="Everyone rolls at once. Bank your points before the clock runs out." data-alt="A tray of dice for every player, all rolling at once beside a glowing volcano" aria-pressed="false"><b>Farkle Flash</b><span>2–12</span></button></li>
+        <li><button type="button" data-g="liars" style="--glow:#b5742c" data-say="Hide your dice, raise the bid, and call the bluff." data-alt="Players around a table with their dice hidden under cups" aria-pressed="false"><b>Liar’s Dice</b><span>2–8</span></button></li>
+        <li><button type="button" data-g="moon" style="--glow:#5b62e0" data-say="Bid your tricks and shoot for the moon." data-alt="Five animals in space helmets on the moon, playing numbered space cards" aria-pressed="false"><b>Moonshot</b><span>2–8</span></button></li>
+        <li><button type="button" data-g="bippity" style="--glow:#8a5be8" data-say="Swap fairy cards, clear columns, and finish with the lowest score." data-alt="Six hands of moon-backed fairy cards laid out in columns" aria-pressed="false"><b>Bippity</b><span>2–8</span></button></li>
+        <li><button type="button" data-g="golf" style="--glow:#4fae4a" data-say="Six cards each, and the lowest score wins." data-alt="A putting green with the deck in the middle and everyone’s six cards along the bottom" aria-pressed="false"><b>Golf</b><span>2–12</span></button></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="how">
+  <div class="wrap">
+    <h2>One person hosts. Everyone else just scans.</h2>
+    <ol class="steps">
+      <li><div class="art"><canvas class="pix" data-prop="tv" aria-hidden="true"></canvas></div><h3>Put it on the TV</h3><p>The host opens Couch Crowd on an iPhone or iPad, picks a game and mirrors it to the TV.</p></li>
+      <li><div class="art"><span class="code-card" aria-hidden="true">ABCD</span></div><h3>Scan the code</h3><p>Point a phone’s camera at the TV, or type the four letters here. It opens in the web browser, so guests don’t need the app.</p></li>
+      <li><div class="art"><cc-char av="0" mood="cheer"></cc-char><cc-char av="9" mood="cheer"></cc-char><cc-char av="13" mood="cheer"></cc-char></div><h3>Pick a character and play</h3><p>Your cards, dice and secrets stay on your phone. Scores and surprises happen on the TV. Switch games any time without joining again.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="need">
+  <div class="wrap">
+    <h2>What you need</h2>
+    <div class="facts">
+      <div><h3>A host with an iPhone or iPad</h3><p>Only the host needs the app. It’s free, with no ads, no accounts and nothing to buy.</p></div>
+      <div><h3>A phone for everyone else</h3><p>iPhone or Android, with an internet connection. Players don’t have to be on the same Wi-Fi.</p></div>
+      <div><h3>A TV, if you have one</h3><p>Use Screen Mirroring to an Apple TV or AirPlay TV, or an HDMI adapter. No TV? Show the board on an iPad in the middle of the table.</p></div>
+      <div><h3>No iPhone or iPad?</h3><p>You can host one of the games, Ballpark, from a web browser. <a href="ballpark/">Host Ballpark on this screen</a></p></div>
+    </div>
+    <div class="app" id="app">
+      <img src="icon.png" width="104" height="104" alt="">
+      <div><h3>Get Couch Crowd</h3><p>Free for iPhone and iPad.</p></div>
+      <a class="btn" href="https://apps.apple.com/us/app/couch-crowd/id6841312981">Open the App Store</a>
+    </div>
+  </div>
+</section>
 </main>
+
+<footer><div class="wrap"><a href="support/">Help</a><a href="privacy/">Privacy</a></div></footer>
+
 <script type="module">
 import * as E from './kit/motion.js';
 import { stand } from './kit/pixel.js';
@@ -65,43 +222,88 @@ import * as S from './kit/scenery.js';
 import { cleanCode } from './kit/room.js';
 import './kit/ui.js';
 
-const join = code => { location.href = 'join/?r=' + code; };
+const $ = s => document.querySelector(s), calm = matchMedia('(prefers-reduced-motion: reduce)');
+
+// ---- Joining ----
 const asked = cleanCode(new URLSearchParams(location.search).get('r'));
 if (asked.length === 4) location.replace('join/?r=' + asked);
-
-const input = document.querySelector('#code');
-document.querySelector('#join').addEventListener('submit', e => {
+const input = $('#code');
+$('#join').addEventListener('submit', e => {
   e.preventDefault();
   const code = cleanCode(input.value);
   input.setCustomValidity(code.length === 4 ? '' : 'Codes are 4 letters.');
-  if (input.reportValidity()) join(code);
+  if (input.reportValidity()) location.href = 'join/?r=' + code;
 });
 input.addEventListener('input', () => input.setCustomValidity(''));
+$('#again').addEventListener('click', () => { input.focus({ preventScroll: true }); scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' }); });
 
-// The same living sunset as the TV, with the mascot waiting on the couch.
-const form = document.querySelector('.bottom'), cv = document.querySelector('#scene'), ctx = cv.getContext('2d'), calm = matchMedia('(prefers-reduced-motion: reduce)');
+// ---- Flipping channels ----
+const buttons = [...document.querySelectorAll('.channels button')], room = $('.room'), tv = $('#tv'), phone = $('#phone'), noise = $('#static'), ch = $('#ch');
+const pic = (g, kind) => `shots/${g}-${kind}.webp`;
+function snow() {
+  const c = noise.getContext('2d'), d = c.createImageData(noise.width, noise.height);
+  for (let i = 0; i < d.data.length; i += 4) { const v = Math.random() * 255 | 0; d.data[i] = v; d.data[i + 1] = v; d.data[i + 2] = Math.min(255, v + 25); d.data[i + 3] = 255; }
+  c.putImageData(d, 0, 0);
+}
+let turn = 0;
+async function flip(b) {
+  const mine = ++turn, g = b.dataset.g, name = b.querySelector('b').textContent;
+  buttons.forEach(x => x.setAttribute('aria-pressed', x === b));
+  room.style.setProperty('--glow', b.style.getPropertyValue('--glow'));
+  $('#name').textContent = name; $('#say').textContent = b.dataset.say; $('#players').textContent = b.querySelector('span').textContent + ' players';
+  ch.textContent = 'CH ' + (buttons.indexOf(b) + 1);
+  ch.getAnimations().forEach(a => a.cancel());
+  ch.animate([{ opacity: 1 }, { opacity: 1, offset: .8 }, { opacity: 0 }], 1600);
+  const snowing = calm.matches ? 0 : setInterval(snow, 45);
+  if (snowing) { snow(); noise.style.opacity = 1; }
+  const load = src => new Promise(r => { const i = new Image(); i.onload = i.onerror = r; i.src = src; });
+  await Promise.all([load(pic(g, 'tv')), load(pic(g, 'phone')), new Promise(r => setTimeout(r, snowing ? 220 : 0))]);
+  clearInterval(snowing);
+  if (mine !== turn) return;
+  noise.style.opacity = 0;
+  tv.src = pic(g, 'tv'); tv.alt = 'On the TV: ' + b.dataset.alt;
+  phone.src = pic(g, 'phone'); phone.alt = 'A player’s phone during ' + name;
+}
+buttons.forEach(b => b.addEventListener('click', () => flip(b)));
+
+// ---- Pixel art in the steps ----
+document.querySelectorAll('[data-prop]').forEach(cv => {
+  const art = P.tv('on');
+  cv.width = art.width; cv.height = art.height;
+  cv.getContext('2d').drawImage(art, 0, 0);
+});
+
+// ---- The same living sunset as the TV, with the crowd on the couch ----
+const hero = $('.hero'), form = $('#join'), cv = $('#scene'), ctx = cv.getContext('2d');
 function draw() {
-  const t = Date.now() / 1000 % 10000, dpr = Math.min(devicePixelRatio || 1, 2), w = Math.round(innerWidth * dpr), h = Math.round(innerHeight * dpr);
+  const t = Date.now() / 1000 % 10000, dpr = Math.min(devicePixelRatio || 1, 2), box = hero.getBoundingClientRect(), w = Math.round(box.width * dpr), h = Math.round(box.height * dpr);
   if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
-  const wide = w > h, scale = Math.max(w / S.W, (wide ? h : form.getBoundingClientRect().top * dpr - 12) / S.H); // on phones, the couch sits just above the form
+  const wide = matchMedia('(min-width:60rem) and (min-height:36rem)').matches;
+  const scale = Math.max(w / S.W, (wide ? h : (form.getBoundingClientRect().top - box.top) * dpr - 12) / S.H); // on phones, the couch sits just above the form
   ctx.fillStyle = '#4c1b54';
   ctx.fillRect(0, 0, w, h);
   ctx.save();
   ctx.translate((w - S.W * scale) / 2, wide ? h - S.H * scale : 0);
   ctx.scale(scale, scale);
   S.sky(ctx, t, 0, [960, 640], 250);
-  const k = Math.min(wide ? 9 : 8, w / scale * 0.92 / P.couchWidth(3)), floor = 1030, seat = floor - P.SIT * k;
-  stand(ctx, P.couch(3), 960, floor, k);
-  [0, 9].forEach((av, i) => {
-    const hop = calm.matches ? 0 : E.hop(E.ramp((t + i * 1.7) % 3.8, 0, 0.45));
-    stand(ctx, character(av, hop > 0 ? 'happy' : t % 2.9 < 0.12 ? 'blink' : 'open', hop > 0 ? 'up' : 'rest'), 960 + (i ? 1 : -1) * P.SEAT * k, seat - hop * 60, k);
+  const crew = wide ? [13, 1, 9, null, 0, 8, 5] : [0, null, 9], n = crew.length;
+  // On a wide screen, the couch stays below the form however short the window is.
+  const room = wide ? (h - (form.getBoundingClientRect().bottom - box.top) * dpr) / scale : Infinity;
+  const k = Math.max(3, Math.min(8, w / scale * .92 / P.couchWidth(n), (room - 50) / 34)), floor = 1030, seat = floor - P.SIT * k;
+  stand(ctx, P.couch(n), 960, floor, k);
+  crew.forEach((av, i) => {
+    const x = 960 + (i - (n - 1) / 2) * P.SEAT * k;
+    if (av === null) return stand(ctx, P.mascot(t % 3.7 < .14 ? 'blink' : 'smile'), x, seat, k, { angle: calm.matches ? 0 : Math.sin(t * 1.5) * .03 });
+    const hop = calm.matches ? 0 : E.hop(E.ramp((t + i * 1.7) % 5.2, 0, .45));
+    stand(ctx, character(av, hop > 0 ? 'happy' : (t + i) % 2.9 < .12 ? 'blink' : 'open', hop > 0 ? 'up' : 'rest'), x, seat - hop * 60, k);
   });
-  stand(ctx, P.mascot(t % 3.7 < 0.14 ? 'blink' : 'smile'), 960, seat, k, { angle: Math.sin(t * 1.5) * 0.03 });
   ctx.restore();
 }
-let last = 0;
+let last = 0, seen = true;
+new IntersectionObserver(([e]) => { seen = e.isIntersecting; }).observe(hero);
+new IntersectionObserver(([e]) => $('#bar').classList.toggle('on', !e.isIntersecting)).observe(form);
 (function loop(now) {
-  if (now - last > (calm.matches ? 1000 : 30)) { last = now; draw(); }
+  if (seen && now - last > (calm.matches ? 1000 : 30)) { last = now; draw(); }
   requestAnimationFrame(loop);
 })(1e9);
 addEventListener('resize', draw);
